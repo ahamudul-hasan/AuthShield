@@ -6,10 +6,12 @@ from app.detection.event_types import (
     EVENT_LOGIN_FAILURE,
     EVENT_LOGIN_BLOCKED,
     EVENT_MFA_FAILURE,
+    EVENT_LOGIN_SUCCESS,
 )
 from app.detection.event_repository import (
     count_account_login_failures,
     count_account_mfa_failures,
+    count_preceding_account_failures,
     count_ip_distinct_targets,
     summarize_password_spray_window,
 )
@@ -188,6 +190,107 @@ def detect_mfa_failure(event_payload: Dict[str, Any]) -> Optional[DetectionFindi
             "window_minutes": window_minutes,
             "distinct_source_ips": counts["distinct_source_ips"],
             "endpoints": counts["endpoints"],
+        },
+    )
+
+
+@register_targeted_rule
+def detect_success_after_failure(event_payload: Dict[str, Any]) -> Optional[DetectionFinding]:
+    """
+    Step 4.6 — Suspicious success-after-failures rule:
+    Identifies a successful login shortly after repeated failed login or MFA attempts.
+    Scores +30 (MEDIUM) after a moderate failure burst, and escalates to Critical (60 + 30 = 90)
+    when the preceding failures already reached brute-force or MFA-failure burst thresholds.
+    """
+    if event_payload.get("event_type") != EVENT_LOGIN_SUCCESS:
+        return None
+
+    user_id = event_payload.get("user_id")
+    attempted_identifier = event_payload.get("attempted_identifier")
+    if user_id is None and not attempted_identifier:
+        return None
+
+    threshold, window_minutes, base_points = _read_account_rule_config(
+        "SUCCESS_AFTER_FAIL_THRESHOLD",
+        "SUCCESS_AFTER_FAIL_WINDOW_MINUTES",
+        "SUCCESS_AFTER_FAIL_POINTS",
+        3,
+        10,
+        30,
+    )
+
+    if has_app_context():
+        bf_threshold = int(current_app.config.get("BRUTE_FORCE_THRESHOLD", 5))
+        bf_points = int(current_app.config.get("BRUTE_FORCE_POINTS", 60))
+        mfa_threshold = int(current_app.config.get("MFA_FAILURE_THRESHOLD", 5))
+        mfa_points = int(current_app.config.get("MFA_FAILURE_POINTS", 60))
+    else:
+        bf_threshold, bf_points = 5, 60
+        mfa_threshold, mfa_points = 5, 60
+
+    current_ts = None
+    raw_ts = event_payload.get("timestamp")
+    if isinstance(raw_ts, str):
+        try:
+            current_ts = datetime.fromisoformat(raw_ts)
+        except ValueError:
+            current_ts = None
+    elif isinstance(raw_ts, datetime):
+        current_ts = raw_ts
+
+    anchor_ts = current_ts if current_ts is not None else datetime.now(timezone.utc)
+    if anchor_ts.tzinfo is None:
+        anchor_ts = anchor_ts.replace(tzinfo=timezone.utc)
+    since = anchor_ts - timedelta(minutes=max(1, window_minutes))
+
+    counts = count_preceding_account_failures(
+        user_id=user_id,
+        attempted_identifier=attempted_identifier,
+        since=since,
+        current_event_id=event_payload.get("id"),
+        current_timestamp=current_ts,
+    )
+
+    total_failures = counts["total_failures"]
+    if total_failures < max(1, threshold):
+        return None
+
+    login_failures = counts["login_failures"]
+    mfa_failures = counts["mfa_failures"]
+    brute_force_burst = login_failures >= max(1, bf_threshold)
+    mfa_burst = mfa_failures >= max(1, mfa_threshold)
+
+    burst_bonus = 0
+    if brute_force_burst:
+        burst_bonus = max(burst_bonus, bf_points)
+    if mfa_burst:
+        burst_bonus = max(burst_bonus, mfa_points)
+
+    source_ip = event_payload.get("source_ip")
+    failure_ips = counts["failure_source_ips"]
+    same_ip_as_failures = bool(source_ip and source_ip in failure_ips)
+
+    return DetectionFinding(
+        rule_name="success_after_failures",
+        alert_type="SUCCESS_AFTER_FAIL",
+        description=(
+            f"Successful login after {total_failures} recent failed attempt(s) "
+            f"within {window_minutes} minute(s); verify whether legitimate recovery or compromise."
+        ),
+        base_points=base_points + burst_bonus,
+        source_ip=source_ip,
+        target_user_id=user_id,
+        attempted_identifier=attempted_identifier,
+        evidence={
+            "failed_attempts": total_failures,
+            "login_failures": login_failures,
+            "mfa_failures": mfa_failures,
+            "prior_burst_escalated": bool(burst_bonus > 0),
+            "burst_bonus_points": burst_bonus,
+            "distinct_failure_ips": counts["distinct_source_ips"],
+            "success_ip_matched_failure_ip": same_ip_as_failures,
+            "threshold": threshold,
+            "window_minutes": window_minutes,
         },
     )
 

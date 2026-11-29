@@ -93,6 +93,11 @@ class Config:
     MFA_FAILURE_WINDOW_MINUTES = int(os.environ.get("MFA_FAILURE_WINDOW_MINUTES", 5))
     MFA_FAILURE_POINTS = int(os.environ.get("MFA_FAILURE_POINTS", 60))
 
+    # Step 4.6: Suspicious Success-After-Failures Detection Thresholds
+    SUCCESS_AFTER_FAIL_THRESHOLD = int(os.environ.get("SUCCESS_AFTER_FAIL_THRESHOLD", 3))
+    SUCCESS_AFTER_FAIL_WINDOW_MINUTES = int(os.environ.get("SUCCESS_AFTER_FAIL_WINDOW_MINUTES", 10))
+    SUCCESS_AFTER_FAIL_POINTS = int(os.environ.get("SUCCESS_AFTER_FAIL_POINTS", 30))
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""

@@ -7,6 +7,7 @@ from app.detection.event_types import (
     EVENT_LOGIN_FAILURE,
     EVENT_LOGIN_BLOCKED,
     EVENT_MFA_FAILURE,
+    EVENT_LOGIN_SUCCESS,
 )
 
 
@@ -173,6 +174,73 @@ def count_account_mfa_failures(
         "total_failures": len(rows),
         "distinct_source_ips": distinct_ips,
         "endpoints": endpoints,
+    }
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """Normalize SQLite naive and PostgreSQL tz-aware timestamps for safe comparisons."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def count_preceding_account_failures(
+    user_id: Optional[int] = None,
+    attempted_identifier: Optional[str] = None,
+    since: Optional[datetime] = None,
+    current_event_id: Optional[int] = None,
+    current_timestamp: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """
+    Count LOGIN_FAILURE, LOGIN_BLOCKED, and MFA_FAILURE events preceding a
+    LOGIN_SUCCESS event within the window, resetting at any earlier LOGIN_SUCCESS
+    so resolved bursts are never double-counted on subsequent clean logins (Step 4.6).
+    """
+    rows = _query_account_events(
+        [EVENT_LOGIN_FAILURE, EVENT_LOGIN_BLOCKED, EVENT_MFA_FAILURE, EVENT_LOGIN_SUCCESS],
+        user_id=user_id,
+        attempted_identifier=attempted_identifier,
+        since=since,
+    )
+    if not rows:
+        return {
+            "total_failures": 0,
+            "login_failures": 0,
+            "mfa_failures": 0,
+            "failure_source_ips": [],
+            "distinct_source_ips": 0,
+        }
+
+    cutoff_ts = _as_utc(current_timestamp) if current_timestamp is not None else None
+    ordered = sorted(
+        rows,
+        key=lambda r: (_as_utc(r.timestamp) if r.timestamp else datetime.min.replace(tzinfo=timezone.utc), r.id),
+        reverse=True,
+    )
+
+    preceding_failures: List[SecurityEvent] = []
+    for r in ordered:
+        if current_event_id is not None and r.id == current_event_id:
+            continue
+        if cutoff_ts is not None and r.timestamp and _as_utc(r.timestamp) > cutoff_ts:
+            continue
+        if r.event_type == EVENT_LOGIN_SUCCESS:
+            # Stop at the previous successful login so earlier bursts are not double-counted
+            break
+        preceding_failures.append(r)
+
+    login_failures = sum(
+        1 for r in preceding_failures if r.event_type in (EVENT_LOGIN_FAILURE, EVENT_LOGIN_BLOCKED)
+    )
+    mfa_failures = sum(1 for r in preceding_failures if r.event_type == EVENT_MFA_FAILURE)
+    failure_ips = sorted({r.source_ip for r in preceding_failures if r.source_ip})
+
+    return {
+        "total_failures": len(preceding_failures),
+        "login_failures": login_failures,
+        "mfa_failures": mfa_failures,
+        "failure_source_ips": failure_ips,
+        "distinct_source_ips": len(failure_ips),
     }
 
 
