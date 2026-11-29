@@ -103,6 +103,16 @@ class Config:
     DISTRIBUTED_ATTACK_WINDOW_MINUTES = int(os.environ.get("DISTRIBUTED_ATTACK_WINDOW_MINUTES", 10))
     DISTRIBUTED_ATTACK_POINTS = int(os.environ.get("DISTRIBUTED_ATTACK_POINTS", 30))
 
+    # Step 4.8: Risk-Scoring Engine Policy & Decay Settings
+    RISK_SCORE_DECAY_ENABLED = os.environ.get("RISK_SCORE_DECAY_ENABLED", "True").lower() == "true"
+    RISK_DECAY_HALF_LIFE_MINUTES = int(os.environ.get("RISK_DECAY_HALF_LIFE_MINUTES", 15))
+    RISK_SCORE_EXPIRY_MINUTES = int(os.environ.get("RISK_SCORE_EXPIRY_MINUTES", 60))
+    RISK_LOW_BURST_THRESHOLD = int(os.environ.get("RISK_LOW_BURST_THRESHOLD", 2))
+    RISK_LOW_BURST_POINTS = int(os.environ.get("RISK_LOW_BURST_POINTS", 10))
+    RISK_BAND_MEDIUM = int(os.environ.get("RISK_BAND_MEDIUM", 30))
+    RISK_BAND_HIGH = int(os.environ.get("RISK_BAND_HIGH", 60))
+    RISK_BAND_CRITICAL = int(os.environ.get("RISK_BAND_CRITICAL", 80))
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""

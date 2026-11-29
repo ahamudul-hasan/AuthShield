@@ -15,6 +15,8 @@ from app.detection.rules import (
 from app.detection.risk_engine import (
     calculate_risk,
     classify_severity,
+    get_risk_policy,
+    assess_activity_risk,
     SEVERITY_LOW,
     SEVERITY_MEDIUM,
     SEVERITY_HIGH,
@@ -40,6 +42,8 @@ __all__ = [
     "get_registered_rules",
     "calculate_risk",
     "classify_severity",
+    "get_risk_policy",
+    "assess_activity_risk",
     "SEVERITY_LOW",
     "SEVERITY_MEDIUM",
     "SEVERITY_HIGH",
