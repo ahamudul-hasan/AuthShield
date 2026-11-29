@@ -12,6 +12,7 @@ from app.detection.event_repository import (
     count_account_login_failures,
     count_account_mfa_failures,
     count_preceding_account_failures,
+    count_account_distinct_ips,
     count_ip_distinct_targets,
     summarize_password_spray_window,
 )
@@ -290,6 +291,70 @@ def detect_success_after_failure(event_payload: Dict[str, Any]) -> Optional[Dete
             "distinct_failure_ips": counts["distinct_source_ips"],
             "success_ip_matched_failure_ip": same_ip_as_failures,
             "threshold": threshold,
+            "window_minutes": window_minutes,
+        },
+    )
+
+
+@register_targeted_rule
+def detect_distributed_attack(event_payload: Dict[str, Any]) -> Optional[DetectionFinding]:
+    """
+    Step 4.7 — Distributed attack detection rule:
+    Detects multiple distinct source IPs targeting the same account (via password or
+    MFA failure events) within a bounded time window.
+    Default: 4 distinct IPs within 10 minutes -> MEDIUM indicator (+30 points),
+    which combines with brute-force (+60) to CRITICAL (90) when >= 5 failures also occur.
+    """
+    if event_payload.get("event_type") not in (
+        EVENT_LOGIN_FAILURE,
+        EVENT_LOGIN_BLOCKED,
+        EVENT_MFA_FAILURE,
+    ):
+        return None
+
+    user_id = event_payload.get("user_id")
+    attempted_identifier = event_payload.get("attempted_identifier")
+    if user_id is None and not attempted_identifier:
+        return None
+
+    ip_threshold, window_minutes, points = _read_account_rule_config(
+        "DISTRIBUTED_ATTACK_IP_THRESHOLD",
+        "DISTRIBUTED_ATTACK_WINDOW_MINUTES",
+        "DISTRIBUTED_ATTACK_POINTS",
+        4,
+        10,
+        30,
+    )
+
+    since = datetime.now(timezone.utc) - timedelta(minutes=max(1, window_minutes))
+    stats = count_account_distinct_ips(
+        user_id=user_id,
+        attempted_identifier=attempted_identifier,
+        since=since,
+    )
+
+    distinct_ips = stats["distinct_source_ips"]
+    if distinct_ips < max(2, ip_threshold):
+        return None
+
+    return DetectionFinding(
+        rule_name="distributed_attack_account",
+        alert_type="DISTRIBUTED_ATTACK",
+        description=(
+            f"Distributed attack indicator: {distinct_ips} distinct source IPs targeted "
+            f"this account within {window_minutes} minute(s)."
+        ),
+        base_points=points,
+        source_ip=None,
+        target_user_id=user_id,
+        attempted_identifier=attempted_identifier,
+        evidence={
+            "distinct_source_ips": distinct_ips,
+            "source_ips": stats["source_ips"][:20],
+            "failed_attempts": stats["total_failures"],
+            "login_failures": stats["login_failures"],
+            "mfa_failures": stats["mfa_failures"],
+            "threshold": ip_threshold,
             "window_minutes": window_minutes,
         },
     )

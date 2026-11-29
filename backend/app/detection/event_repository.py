@@ -244,6 +244,45 @@ def count_preceding_account_failures(
     }
 
 
+def count_account_distinct_ips(
+    user_id: Optional[int] = None,
+    attempted_identifier: Optional[str] = None,
+    since: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """
+    Count distinct source IPs targeting one account across LOGIN_FAILURE,
+    LOGIN_BLOCKED, and MFA_FAILURE events within a bounded window (Step 4.7).
+    """
+    rows = _query_account_events(
+        [EVENT_LOGIN_FAILURE, EVENT_LOGIN_BLOCKED, EVENT_MFA_FAILURE],
+        user_id=user_id,
+        attempted_identifier=attempted_identifier,
+        since=since,
+    )
+    if not rows:
+        return {
+            "distinct_source_ips": 0,
+            "source_ips": [],
+            "total_failures": 0,
+            "login_failures": 0,
+            "mfa_failures": 0,
+        }
+
+    distinct_ips = sorted({r.source_ip for r in rows if r.source_ip})
+    login_failures = sum(
+        1 for r in rows if r.event_type in (EVENT_LOGIN_FAILURE, EVENT_LOGIN_BLOCKED)
+    )
+    mfa_failures = sum(1 for r in rows if r.event_type == EVENT_MFA_FAILURE)
+
+    return {
+        "distinct_source_ips": len(distinct_ips),
+        "source_ips": distinct_ips,
+        "total_failures": len(rows),
+        "login_failures": login_failures,
+        "mfa_failures": mfa_failures,
+    }
+
+
 _SPRAY_METADATA_KEYS = (
     "spray_pattern",
     "spray_cohort",

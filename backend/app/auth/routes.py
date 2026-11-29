@@ -144,7 +144,7 @@ def register():
         EVENT_USER_REGISTERED,
         user_id=new_user.id,
         username=new_user.username,
-        ip_address=request.remote_addr,
+        ip_address=resolve_client_ip(),
         success=True,
         details={"role": new_user.role},
     )
@@ -339,7 +339,7 @@ def change_password():
             EVENT_LOGIN_BLOCKED,
             user_id=user.id,
             username=user.username,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
             details={"endpoint": "change_password", "lockout_until": expiry_iso},
         )
@@ -355,7 +355,7 @@ def change_password():
             EVENT_LOGIN_FAILURE,
             user_id=user.id,
             username=user.username,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
             details={"endpoint": "change_password", "reason": "wrong_current_password"},
         )
@@ -392,7 +392,7 @@ def change_password():
         EVENT_PASSWORD_CHANGED,
         user_id=user.id,
         username=user.username,
-        ip_address=request.remote_addr,
+        ip_address=resolve_client_ip(),
         success=True,
         details={"revoked_other_sessions": revoked_count},
     )
@@ -437,7 +437,7 @@ def verify_mfa():
             EVENT_LOGIN_BLOCKED,
             user_id=user.id,
             username=user.username,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
             details={"endpoint": "verify_mfa", "lockout_until": expiry_iso},
         )
@@ -465,7 +465,7 @@ def verify_mfa():
             newly_locked = True
         db.session.commit()
 
-        ip_addr = request.remote_addr
+        ip_addr = resolve_client_ip()
         record_security_event(
             EVENT_MFA_FAILURE,
             user_id=user.id,
@@ -624,7 +624,7 @@ def mfa_enable():
             EVENT_MFA_FAILURE,
             user_id=user.id,
             username=user.username,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
             details={"endpoint": "mfa_enable", "reason": reason or "invalid_code"},
         )
@@ -647,7 +647,7 @@ def mfa_enable():
         EVENT_MFA_ENABLED,
         user_id=user.id,
         username=user.username,
-        ip_address=request.remote_addr,
+        ip_address=resolve_client_ip(),
         success=True,
         details={"recovery_codes_generated": len(recovery_codes)},
     )
@@ -691,7 +691,7 @@ def mfa_disable():
             EVENT_LOGIN_FAILURE,
             user_id=user.id,
             username=user.username,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
             details={"endpoint": "mfa_disable", "reason": "invalid_password"},
         )
@@ -715,7 +715,7 @@ def mfa_disable():
             EVENT_MFA_FAILURE,
             user_id=user.id,
             username=user.username,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
             details={"endpoint": "mfa_disable", "reason": reason or "invalid_code"},
         )
@@ -739,7 +739,7 @@ def mfa_disable():
         EVENT_MFA_DISABLED,
         user_id=user.id,
         username=user.username,
-        ip_address=request.remote_addr,
+        ip_address=resolve_client_ip(),
         success=True,
         details={"revoked_other_sessions": revoked_count},
     )
@@ -803,7 +803,7 @@ def recovery_login():
             EVENT_LOGIN_BLOCKED,
             user_id=user.id,
             username=user.username,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
             details={"endpoint": "recovery_login", "lockout_until": expiry_iso},
         )
@@ -825,7 +825,7 @@ def recovery_login():
             newly_locked = True
         db.session.commit()
 
-        ip_addr = request.remote_addr
+        ip_addr = resolve_client_ip()
         record_security_event(
             EVENT_MFA_FAILURE,
             user_id=user.id,
@@ -1039,7 +1039,7 @@ def logout():
             record_security_event(
                 EVENT_SESSION_REVOKED,
                 user_id=sess.user_id,
-                ip_address=request.remote_addr,
+                ip_address=resolve_client_ip(),
                 success=True,
                 details={"session_id": sess.id, "reason": "logout"},
             )
@@ -1066,7 +1066,7 @@ def forgot_password():
         }), 400
 
     user = User.query.filter_by(email=email).first()
-    ip_addr = request.remote_addr
+    ip_addr = resolve_client_ip()
 
     if user and user.is_active:
         raw_token = create_password_reset_token(user, ip_address=ip_addr)
@@ -1151,7 +1151,7 @@ def reset_password():
         EVENT_PASSWORD_RESET_COMPLETED,
         user_id=user.id,
         username=user.username,
-        ip_address=request.remote_addr,
+        ip_address=resolve_client_ip(),
         details={"revoked_sessions": revoked_count, "mfa_preserved": user.mfa_enabled},
     )
 

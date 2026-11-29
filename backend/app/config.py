@@ -98,6 +98,11 @@ class Config:
     SUCCESS_AFTER_FAIL_WINDOW_MINUTES = int(os.environ.get("SUCCESS_AFTER_FAIL_WINDOW_MINUTES", 10))
     SUCCESS_AFTER_FAIL_POINTS = int(os.environ.get("SUCCESS_AFTER_FAIL_POINTS", 30))
 
+    # Step 4.7: Distributed Attack Detection Thresholds
+    DISTRIBUTED_ATTACK_IP_THRESHOLD = int(os.environ.get("DISTRIBUTED_ATTACK_IP_THRESHOLD", 4))
+    DISTRIBUTED_ATTACK_WINDOW_MINUTES = int(os.environ.get("DISTRIBUTED_ATTACK_WINDOW_MINUTES", 10))
+    DISTRIBUTED_ATTACK_POINTS = int(os.environ.get("DISTRIBUTED_ATTACK_POINTS", 30))
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""
