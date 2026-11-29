@@ -26,6 +26,8 @@ from app.detection.alert_manager import (
     process_findings,
     build_incident_key,
     get_alerts,
+    query_alerts,
+    get_alert_by_id,
     count_active_alerts,
     clear_alerts,
 )
@@ -51,6 +53,8 @@ __all__ = [
     "process_findings",
     "build_incident_key",
     "get_alerts",
+    "query_alerts",
+    "get_alert_by_id",
     "count_active_alerts",
     "clear_alerts",
 ]

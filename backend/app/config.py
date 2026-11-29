@@ -113,6 +113,9 @@ class Config:
     RISK_BAND_HIGH = int(os.environ.get("RISK_BAND_HIGH", 60))
     RISK_BAND_CRITICAL = int(os.environ.get("RISK_BAND_CRITICAL", 80))
 
+    # Step 4.10: Alert Deduplication / Incident Grouping Window
+    ALERT_GROUPING_WINDOW_MINUTES = int(os.environ.get("ALERT_GROUPING_WINDOW_MINUTES", 30))
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""
