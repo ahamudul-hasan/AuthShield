@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 280" width="100%" role="img" aria-label="AuthShield Four-Layer Defense Pipeline">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="c1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0891B2" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="c2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="c3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="c4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="280" rx="16" fill="url(#bgGrad)" stroke="#1E293B" stroke-width="1.5"/>
+  <text x="560" y="34" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="2">AUTHSHIELD • FOUR-LAYER DEFENSE-IN-DEPTH PIPELINE</text>
+
+  <!-- Card 1 -->
+  <rect x="28" y="54" width="240" height="196" rx="12" fill="url(#c1)" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.2"/>
+  <circle cx="56" cy="84" r="14" fill="#083344" stroke="#22D3EE" stroke-width="1.5"/>
+  <text x="56" y="89" text-anchor="middle" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">1</text>
+  <text x="80" y="88" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Perimeter &amp; Limits</text>
+  <text x="44" y="122" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Fail2Ban + iptables drops</text>
+  <text x="44" y="146" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Flask-Limiter endpoint caps</text>
+  <text x="44" y="170" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Trusted-proxy IP resolution</text>
+  <text x="44" y="194" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Account lockout (5 / 15m)</text>
+  <text x="44" y="226" fill="#67E8F9" font-family="Consolas, monospace" font-size="11">429 / 403 Kernel + App</text>
+
+  <!-- Arrow 1->2 -->
+  <path d="M274 152 L296 152" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="294,146 304,152 294,158" fill="#22D3EE"/>
+
+  <!-- Card 2 -->
+  <rect x="306" y="54" width="240" height="196" rx="12" fill="url(#c2)" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.2"/>
+  <circle cx="334" cy="84" r="14" fill="#022C22" stroke="#10B981" stroke-width="1.5"/>
+  <text x="334" y="89" text-anchor="middle" fill="#10B981" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">2</text>
+  <text x="358" y="88" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Crypto &amp; Identity</text>
+  <text x="322" y="122" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Argon2id + bcrypt upgrade</text>
+  <text x="322" y="146" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Encrypted TOTP MFA + QR</text>
+  <text x="322" y="170" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• 1-time recovery &amp; resets</text>
+  <text x="322" y="194" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• SHA-256 sessions + CSRF</text>
+  <text x="322" y="226" fill="#6EE7B7" font-family="Consolas, monospace" font-size="11">RBAC + Replay Prevention</text>
+
+  <!-- Arrow 2->3 -->
+  <path d="M552 152 L574 152" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="572,146 582,152 572,158" fill="#10B981"/>
+
+  <!-- Card 3 -->
+  <rect x="584" y="54" width="240" height="196" rx="12" fill="url(#c3)" stroke="#8B5CF6" stroke-opacity="0.45" stroke-width="1.2"/>
+  <circle cx="612" cy="84" r="14" fill="#1E1B4B" stroke="#A78BFA" stroke-width="1.5"/>
+  <text x="612" y="89" text-anchor="middle" fill="#A78BFA" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">3</text>
+  <text x="636" y="88" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Event Telemetry</text>
+  <text x="600" y="122" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• 19 canonical event types</text>
+  <text x="600" y="146" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Secret &amp; token redaction</text>
+  <text x="600" y="170" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• HMAC-SHA256 unknown IDs</text>
+  <text x="600" y="194" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• PostgreSQL JSONB + retention</text>
+  <text x="600" y="226" fill="#C4B5FD" font-family="Consolas, monospace" font-size="11">security_events + auth.log</text>
+
+  <!-- Arrow 3->4 -->
+  <path d="M830 152 L852 152" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="850,146 860,152 850,158" fill="#A78BFA"/>
+
+  <!-- Card 4 -->
+  <rect x="862" y="54" width="230" height="196" rx="12" fill="url(#c4)" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2"/>
+  <circle cx="890" cy="84" r="14" fill="#451A03" stroke="#FBBF24" stroke-width="1.5"/>
+  <text x="890" y="89" text-anchor="middle" fill="#FBBF24" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">4</text>
+  <text x="914" y="88" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Threat Detection</text>
+  <text x="878" y="122" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Brute-force &amp; MFA bursts</text>
+  <text x="878" y="146" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Stuffing, spray &amp; distributed</text>
+  <text x="878" y="170" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Risk scoring (0-100) + decay</text>
+  <text x="878" y="194" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">• Alert grouping &amp; dedup</text>
+  <text x="878" y="226" fill="#FCD34D" font-family="Consolas, monospace" font-size="11">security_alerts + /api/alerts</text>
+</svg>
