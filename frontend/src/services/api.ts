@@ -2,6 +2,7 @@ import axios from 'axios'
 import type {
   AlertSeverity,
   AlertStatus,
+  DashboardOverview,
   DashboardStats,
   DefenseAction,
   DefensePolicy,
@@ -34,10 +35,10 @@ export function extractApiError(err: unknown, fallback = 'Request failed. Please
   if (axios.isAxiosError(err)) {
     const data = err.response?.data as
       | {
-          message?: string
-          error?: string
-          details?: { errors?: string[] }
-        }
+        message?: string
+        error?: string
+        details?: { errors?: string[] }
+      }
       | undefined
     const detailErrors = Array.isArray(data?.details?.errors) ? data.details.errors : []
     return {
@@ -111,6 +112,8 @@ export const authApi = {
 
 export const dashboardApi = {
   getSummary: () => api.get<DashboardStats>('/dashboard/summary'),
+  getOverview: (hours = 24) =>
+    api.get<DashboardOverview>('/dashboard/overview', { params: { hours } }),
 }
 
 export const alertsApi = {

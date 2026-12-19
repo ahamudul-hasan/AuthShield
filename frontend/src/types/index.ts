@@ -3,11 +3,10 @@ export type UserRole = 'admin' | 'analyst' | 'user'
 export type AlertSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 
 export type AlertStatus =
-  | 'NEW'
-  | 'ACKNOWLEDGED'
+  | 'OPEN'
   | 'INVESTIGATING'
   | 'RESOLVED'
-  | 'FALSE_POSITIVE'
+  | 'DISMISSED'
 
 export type DefenseActionStatus = 'ACTIVE' | 'REVERSED' | 'EXPIRED'
 
@@ -142,9 +141,112 @@ export interface DefensePolicy {
 export interface DashboardStats {
   status: string
   total_users: number
+  mfa_enabled_users?: number
+  successful_logins?: number
+  failed_logins?: number
   total_events: number
   active_alerts: number
   active_sessions: number
+  blocked_ips?: number
+}
+
+export interface DashboardKpis {
+  registered_users: number
+  mfa_enabled_users: number
+  successful_logins: number
+  failed_logins: number
+  active_sessions: number
+  open_alerts: number
+  blocked_ips: number
+  total_events: number
+}
+
+export interface AuthTimelinePoint {
+  bucket: string
+  label: string
+  successful_logins: number
+  failed_logins: number
+  total_events: number
+}
+
+export interface AlertSeverityCount {
+  severity: AlertSeverity
+  count: number
+  open_count: number
+}
+
+export interface TargetedAccountRow {
+  account: string
+  user_id: number | null
+  failed_attempts: number
+  alert_count: number
+  last_attempt: string | null
+}
+
+export interface SuspiciousIpRow {
+  source_ip: string
+  failed_attempts: number
+  targeted_accounts: number
+  alert_count: number
+  is_blocked: boolean
+  last_seen: string | null
+}
+
+export interface BlockedIpItem {
+  id: number
+  source_ip: string
+  risk_score: number
+  reason: string
+  created_at: string | null
+  expires_at: string | null
+}
+
+export interface DashboardAlertItem {
+  id: number
+  incident_key?: string
+  alert_type: string
+  severity: AlertSeverity
+  risk_score: number
+  source_ip: string | null
+  target_user_id: number | null
+  target_username: string | null
+  description: string
+  status: AlertStatus | string
+  event_count: number
+  first_seen: string | null
+  last_seen: string | null
+  created_at: string | null
+}
+
+export interface DashboardEventItem {
+  id: number
+  event_type: string
+  user_id: number | null
+  username: string | null
+  source_ip: string | null
+  user_agent: string | null
+  timestamp: string | null
+  success: boolean | null
+  attempted_identifier: string | null
+  details?: Record<string, unknown>
+}
+
+export interface DashboardOverview {
+  status: string
+  window_hours: number
+  generated_at: string
+  total_users: number
+  total_events: number
+  active_alerts: number
+  active_sessions: number
+  kpis: DashboardKpis
+  auth_timeline: AuthTimelinePoint[]
+  alert_severity_breakdown: AlertSeverityCount[]
+  top_targeted_accounts: TargetedAccountRow[]
+  top_suspicious_ips: SuspiciousIpRow[]
+  blocked_ip_list: BlockedIpItem[]
+  recent_alerts: DashboardAlertItem[]
+  recent_events: DashboardEventItem[]
 }
 
 export interface NavItem {

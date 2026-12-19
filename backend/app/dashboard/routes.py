@@ -1,27 +1,427 @@
-from flask import Blueprint, jsonify
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional
+from flask import Blueprint, jsonify, request
+from sqlalchemy import func
 from app.auth.rbac import admin_required
-from app.models.user import User
-from app.models.session import UserSession
-from app.detection.event_repository import count_total_events
 from app.detection.alert_manager import count_active_alerts
+from app.detection.event_repository import count_total_events
+from app.detection.event_types import EVENT_LOGIN_FAILURE, EVENT_LOGIN_SUCCESS
+from app.detection.responder import _expire_stale_actions
+from app.extensions import db
+from app.models.defense_action import (
+    ACTION_TEMP_IP_BLOCK,
+    DEFENSE_STATUS_ACTIVE,
+    DefenseAction,
+)
+from app.models.security_alert import (
+    ALERT_STATUS_INVESTIGATING,
+    ALERT_STATUS_OPEN,
+    SecurityAlert,
+)
+from app.models.security_event import SecurityEvent
+from app.models.session import UserSession
+from app.models.user import User
 
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/api/dashboard")
+
+_SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+
+
+def _as_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _count_active_sessions(now: datetime) -> int:
+    """Count non-revoked, unexpired user sessions."""
+    sessions = UserSession.query.filter_by(is_revoked=False).all()
+    return sum(
+        1
+        for sess in sessions
+        if sess.expires_at is None or _as_utc(sess.expires_at) > now
+    )
+
+
+def _build_auth_timeline(now: datetime, hours: int) -> List[Dict[str, Any]]:
+    """
+    Build time-bucketed successful vs. failed login counts in UTC.
+    Uses hourly buckets for <= 48h and daily buckets for longer windows.
+    """
+    use_daily = hours > 48
+    if use_daily:
+        days = max(1, (hours + 23) // 24)
+        start_bucket = (now - timedelta(days=days - 1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        bucket_starts = [start_bucket + timedelta(days=i) for i in range(days)]
+        label_fmt = "%b %d"
+    else:
+        start_bucket = (now - timedelta(hours=hours - 1)).replace(
+            minute=0, second=0, microsecond=0
+        )
+        bucket_starts = [start_bucket + timedelta(hours=i) for i in range(hours)]
+        label_fmt = "%H:%M"
+
+    buckets: Dict[str, Dict[str, Any]] = {}
+    for dt in bucket_starts:
+        key = dt.isoformat()
+        buckets[key] = {
+            "bucket": key,
+            "label": dt.strftime(label_fmt),
+            "successful_logins": 0,
+            "failed_logins": 0,
+            "total_events": 0,
+        }
+
+    events = (
+        db.session.query(SecurityEvent.timestamp, SecurityEvent.event_type)
+        .filter(SecurityEvent.timestamp >= start_bucket)
+        .all()
+    )
+    for ts, event_type in events:
+        dt = _as_utc(ts)
+        if dt is None or dt < start_bucket:
+            continue
+        if use_daily:
+            b_dt = dt.replace(hour=0, minute=0, second=0, microsecond=0)
+        else:
+            b_dt = dt.replace(minute=0, second=0, microsecond=0)
+        entry = buckets.get(b_dt.isoformat())
+        if entry is None:
+            continue
+        entry["total_events"] += 1
+        if event_type == EVENT_LOGIN_SUCCESS:
+            entry["successful_logins"] += 1
+        elif event_type == EVENT_LOGIN_FAILURE:
+            entry["failed_logins"] += 1
+
+    return list(buckets.values())
+
+
+def _get_username_map(user_ids: set[int]) -> Dict[int, str]:
+    if not user_ids:
+        return {}
+    rows = db.session.query(User.id, User.username).filter(User.id.in_(user_ids)).all()
+    return {uid: uname for uid, uname in rows}
+
+
+def _collect_dashboard_data(hours: int = 24) -> Dict[str, Any]:
+    now = datetime.now(timezone.utc)
+    _expire_stale_actions(now)
+
+    total_users = User.query.count()
+    mfa_enabled_users = User.query.filter_by(mfa_enabled=True).count()
+    active_sessions = _count_active_sessions(now)
+    total_events = count_total_events()
+    successful_logins = SecurityEvent.query.filter_by(event_type=EVENT_LOGIN_SUCCESS).count()
+    failed_logins = SecurityEvent.query.filter_by(event_type=EVENT_LOGIN_FAILURE).count()
+
+    active_alerts = count_active_alerts()
+    open_alerts = SecurityAlert.query.filter(
+        SecurityAlert.status.in_((ALERT_STATUS_OPEN, ALERT_STATUS_INVESTIGATING))
+    ).count()
+
+    active_block_rows = (
+        DefenseAction.query.filter(
+            DefenseAction.action_type == ACTION_TEMP_IP_BLOCK,
+            DefenseAction.status == DEFENSE_STATUS_ACTIVE,
+        )
+        .order_by(DefenseAction.created_at.desc())
+        .all()
+    )
+    active_block_rows = [
+        row
+        for row in active_block_rows
+        if row.expires_at is None or _as_utc(row.expires_at) > now
+    ]
+    blocked_ip_set = {row.source_ip for row in active_block_rows if row.source_ip}
+
+    # Alert severity breakdown
+    severity_totals = {sev: 0 for sev in _SEVERITY_ORDER}
+    severity_open = {sev: 0 for sev in _SEVERITY_ORDER}
+    sev_rows = (
+        db.session.query(SecurityAlert.severity, SecurityAlert.status, func.count(SecurityAlert.id))
+        .group_by(SecurityAlert.severity, SecurityAlert.status)
+        .all()
+    )
+    for severity, status, count in sev_rows:
+        sev_key = (severity or "LOW").upper()
+        if sev_key not in severity_totals:
+            continue
+        severity_totals[sev_key] += int(count)
+        if status in (ALERT_STATUS_OPEN, ALERT_STATUS_INVESTIGATING):
+            severity_open[sev_key] += int(count)
+
+    alert_severity_breakdown = [
+        {
+            "severity": sev,
+            "count": severity_totals[sev],
+            "open_count": severity_open[sev],
+        }
+        for sev in _SEVERITY_ORDER
+    ]
+
+    # Targeted accounts & suspicious IPs from real failure events and alerts
+    failure_events = (
+        db.session.query(
+            SecurityEvent.user_id,
+            SecurityEvent.attempted_identifier,
+            SecurityEvent.source_ip,
+            SecurityEvent.timestamp,
+        )
+        .filter(SecurityEvent.event_type == EVENT_LOGIN_FAILURE)
+        .all()
+    )
+    all_alerts_summary = db.session.query(
+        SecurityAlert.target_user_id,
+        SecurityAlert.source_ip,
+        SecurityAlert.last_seen,
+    ).all()
+
+    account_stats: Dict[str, Dict[str, Any]] = {}
+    ip_stats: Dict[str, Dict[str, Any]] = {}
+    ip_targets: Dict[str, set[str]] = defaultdict(set)
+    referenced_user_ids: set[int] = set()
+
+    for user_id, attempted_id, source_ip, ts in failure_events:
+        ts_utc = _as_utc(ts)
+        if user_id is not None:
+            referenced_user_ids.add(user_id)
+            acc_key = f"user:{user_id}"
+        elif attempted_id:
+            acc_key = f"ident:{attempted_id[:12]}"
+        else:
+            acc_key = "unknown"
+
+        if acc_key != "unknown":
+            entry = account_stats.setdefault(
+                acc_key,
+                {
+                    "user_id": user_id,
+                    "attempted_prefix": attempted_id[:12] if user_id is None and attempted_id else None,
+                    "failed_attempts": 0,
+                    "alert_count": 0,
+                    "last_attempt": None,
+                },
+            )
+            entry["failed_attempts"] += 1
+            if ts_utc and (entry["last_attempt"] is None or ts_utc > entry["last_attempt"]):
+                entry["last_attempt"] = ts_utc
+
+        if source_ip:
+            ip_entry = ip_stats.setdefault(
+                source_ip,
+                {
+                    "source_ip": source_ip,
+                    "failed_attempts": 0,
+                    "alert_count": 0,
+                    "last_seen": None,
+                },
+            )
+            ip_entry["failed_attempts"] += 1
+            if acc_key != "unknown":
+                ip_targets[source_ip].add(acc_key)
+            if ts_utc and (ip_entry["last_seen"] is None or ts_utc > ip_entry["last_seen"]):
+                ip_entry["last_seen"] = ts_utc
+
+    for target_user_id, source_ip, last_seen in all_alerts_summary:
+        ts_utc = _as_utc(last_seen)
+        if target_user_id is not None:
+            referenced_user_ids.add(target_user_id)
+            acc_key = f"user:{target_user_id}"
+            entry = account_stats.setdefault(
+                acc_key,
+                {
+                    "user_id": target_user_id,
+                    "attempted_prefix": None,
+                    "failed_attempts": 0,
+                    "alert_count": 0,
+                    "last_attempt": None,
+                },
+            )
+            entry["alert_count"] += 1
+            if ts_utc and (entry["last_attempt"] is None or ts_utc > entry["last_attempt"]):
+                entry["last_attempt"] = ts_utc
+
+        if source_ip:
+            ip_entry = ip_stats.setdefault(
+                source_ip,
+                {
+                    "source_ip": source_ip,
+                    "failed_attempts": 0,
+                    "alert_count": 0,
+                    "last_seen": None,
+                },
+            )
+            ip_entry["alert_count"] += 1
+            if target_user_id is not None:
+                ip_targets[source_ip].add(f"user:{target_user_id}")
+            if ts_utc and (ip_entry["last_seen"] is None or ts_utc > ip_entry["last_seen"]):
+                ip_entry["last_seen"] = ts_utc
+
+    recent_alert_rows = (
+        SecurityAlert.query.order_by(SecurityAlert.last_seen.desc(), SecurityAlert.id.desc())
+        .limit(8)
+        .all()
+    )
+    recent_event_rows = (
+        SecurityEvent.query.order_by(SecurityEvent.timestamp.desc(), SecurityEvent.id.desc())
+        .limit(10)
+        .all()
+    )
+
+    for row in recent_alert_rows:
+        if row.target_user_id is not None:
+            referenced_user_ids.add(row.target_user_id)
+    for row in recent_event_rows:
+        if row.user_id is not None:
+            referenced_user_ids.add(row.user_id)
+
+    username_map = _get_username_map(referenced_user_ids)
+
+    top_targeted_accounts = sorted(
+        (
+            {
+                "account": (
+                    username_map.get(entry["user_id"], f"user#{entry['user_id']}")
+                    if entry["user_id"] is not None
+                    else f"unknown:{entry['attempted_prefix']}"
+                ),
+                "user_id": entry["user_id"],
+                "failed_attempts": entry["failed_attempts"],
+                "alert_count": entry["alert_count"],
+                "last_attempt": entry["last_attempt"].isoformat() if entry["last_attempt"] else None,
+            }
+            for entry in account_stats.values()
+        ),
+        key=lambda item: (item["failed_attempts"], item["alert_count"]),
+        reverse=True,
+    )[:5]
+
+    top_suspicious_ips = sorted(
+        (
+            {
+                "source_ip": entry["source_ip"],
+                "failed_attempts": entry["failed_attempts"],
+                "targeted_accounts": len(ip_targets.get(entry["source_ip"], set())),
+                "alert_count": entry["alert_count"],
+                "is_blocked": entry["source_ip"] in blocked_ip_set,
+                "last_seen": entry["last_seen"].isoformat() if entry["last_seen"] else None,
+            }
+            for entry in ip_stats.values()
+        ),
+        key=lambda item: (item["failed_attempts"], item["alert_count"], int(item["is_blocked"])),
+        reverse=True,
+    )[:5]
+
+    recent_alerts = []
+    for row in recent_alert_rows:
+        item = row.to_dict()
+        item["target_username"] = (
+            username_map.get(row.target_user_id) if row.target_user_id is not None else None
+        )
+        recent_alerts.append(item)
+
+    recent_events = []
+    for row in recent_event_rows:
+        item = row.to_dict()
+        item["username"] = username_map.get(row.user_id) if row.user_id is not None else None
+        recent_events.append(item)
+
+    blocked_ip_list = [
+        {
+            "id": row.id,
+            "source_ip": row.source_ip,
+            "risk_score": row.risk_score,
+            "reason": row.reason,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+            "expires_at": row.expires_at.isoformat() if row.expires_at else None,
+        }
+        for row in active_block_rows
+        if row.source_ip
+    ]
+
+    return {
+        "status": "ok",
+        "window_hours": hours,
+        "generated_at": now.isoformat(),
+        "total_users": total_users,
+        "total_events": total_events,
+        "active_alerts": active_alerts,
+        "active_sessions": active_sessions,
+        "kpis": {
+            "registered_users": total_users,
+            "mfa_enabled_users": mfa_enabled_users,
+            "successful_logins": successful_logins,
+            "failed_logins": failed_logins,
+            "active_sessions": active_sessions,
+            "open_alerts": open_alerts,
+            "blocked_ips": len(blocked_ip_set),
+            "total_events": total_events,
+        },
+        "auth_timeline": _build_auth_timeline(now, hours),
+        "alert_severity_breakdown": alert_severity_breakdown,
+        "top_targeted_accounts": top_targeted_accounts,
+        "top_suspicious_ips": top_suspicious_ips,
+        "blocked_ip_list": blocked_ip_list,
+        "recent_alerts": recent_alerts,
+        "recent_events": recent_events,
+    }
 
 
 @dashboard_bp.route("/stats", methods=["GET"])
 @dashboard_bp.route("/summary", methods=["GET"])
 @admin_required
 def dashboard_stats():
-    """Admin-only dashboard statistics endpoint."""
+    """Admin-only dashboard summary counts endpoint."""
+    now = datetime.now(timezone.utc)
+    _expire_stale_actions(now)
     total_users = User.query.count()
-    active_sessions = UserSession.query.filter_by(is_revoked=False).count()
+    mfa_enabled_users = User.query.filter_by(mfa_enabled=True).count()
+    active_sessions = _count_active_sessions(now)
     total_events = count_total_events()
     active_alerts = count_active_alerts()
+    successful_logins = SecurityEvent.query.filter_by(event_type=EVENT_LOGIN_SUCCESS).count()
+    failed_logins = SecurityEvent.query.filter_by(event_type=EVENT_LOGIN_FAILURE).count()
+    blocked_ips = (
+        db.session.query(func.count(func.distinct(DefenseAction.source_ip)))
+        .filter(
+            DefenseAction.action_type == ACTION_TEMP_IP_BLOCK,
+            DefenseAction.status == DEFENSE_STATUS_ACTIVE,
+            DefenseAction.source_ip.isnot(None),
+        )
+        .scalar()
+        or 0
+    )
 
     return jsonify({
         "status": "ok",
         "total_users": total_users,
+        "mfa_enabled_users": mfa_enabled_users,
+        "successful_logins": successful_logins,
+        "failed_logins": failed_logins,
         "total_events": total_events,
         "active_alerts": active_alerts,
         "active_sessions": active_sessions,
+        "blocked_ips": int(blocked_ips),
     }), 200
+
+
+@dashboard_bp.route("/overview", methods=["GET"])
+@admin_required
+def dashboard_overview():
+    """Admin-only full dashboard overview endpoint with KPIs, charts, and activity tables (Step 6.4)."""
+    raw_hours = request.args.get("hours", "24")
+    try:
+        hours = int(raw_hours)
+    except (TypeError, ValueError):
+        return jsonify({
+            "error": "Bad Request",
+            "message": "Query parameter 'hours' must be a valid integer.",
+        }), 400
+    hours = max(1, min(hours, 168))
+    return jsonify(_collect_dashboard_data(hours=hours)), 200
