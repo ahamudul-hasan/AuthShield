@@ -229,6 +229,8 @@ def query_alerts(
     status: Optional[str] = None,
     alert_type: Optional[str] = None,
     severity: Optional[str] = None,
+    since: Optional[datetime] = None,
+    until: Optional[datetime] = None,
     limit: int = 100,
     offset: int = 0,
 ) -> Tuple[List[Dict[str, Any]], int]:
@@ -245,6 +247,10 @@ def query_alerts(
                 query = query.filter(SecurityAlert.alert_type == alert_type.strip().upper())
             if severity:
                 query = query.filter(SecurityAlert.severity == severity.strip().upper())
+            if since is not None:
+                query = query.filter(SecurityAlert.created_at >= since)
+            if until is not None:
+                query = query.filter(SecurityAlert.created_at <= until)
 
             total = query.count()
             bounded_limit = max(1, min(limit, 500))

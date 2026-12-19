@@ -118,9 +118,11 @@ export const dashboardApi = {
 
 export const alertsApi = {
   listAlerts: (params?: {
-    status?: AlertStatus
+    status?: AlertStatus | string
     alert_type?: string
-    severity?: AlertSeverity
+    severity?: AlertSeverity | string
+    date_from?: string
+    date_to?: string
     limit?: number
     offset?: number
   }) => api.get<{ status: string; alerts: SecurityAlert[]; total: number }>('/alerts', { params }),

@@ -110,17 +110,23 @@ export interface SecurityEvent {
 
 export interface SecurityAlert {
   id: number
-  created_at: string
-  updated_at?: string | null
+  incident_key?: string
   alert_type: string
-  severity: AlertSeverity
-  status: AlertStatus
+  severity: AlertSeverity | string
   risk_score: number
-  ip_address?: string | null
-  username?: string | null
-  title: string
+  source_ip?: string | null
+  target_user_id?: number | null
+  target_username?: string | null
   description: string
   evidence?: Record<string, unknown>
+  status: AlertStatus | string
+  event_count?: number
+  first_seen?: string | null
+  last_seen?: string | null
+  created_at: string | null
+  updated_at?: string | null
+  updated_by?: string | null
+  resolved_at?: string | null
 }
 
 export interface DefenseAction {
