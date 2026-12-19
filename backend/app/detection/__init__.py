@@ -28,6 +28,7 @@ from app.detection.alert_manager import (
     get_alerts,
     query_alerts,
     get_alert_by_id,
+    update_alert_status,
     count_active_alerts,
     clear_alerts,
 )
@@ -55,6 +56,7 @@ __all__ = [
     "get_alerts",
     "query_alerts",
     "get_alert_by_id",
+    "update_alert_status",
     "count_active_alerts",
     "clear_alerts",
 ]

@@ -5,8 +5,11 @@ from flask import current_app, has_app_context
 from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.models.security_alert import (
+    ALERT_STATUS_DISMISSED,
     ALERT_STATUS_INVESTIGATING,
     ALERT_STATUS_OPEN,
+    ALERT_STATUS_RESOLVED,
+    VALID_ALERT_STATUSES,
     SecurityAlert,
 )
 from app.detection.event_collector import sanitize_details, sanitize_string
@@ -302,6 +305,61 @@ def get_alert_by_id(alert_id: int) -> Optional[Dict[str, Any]]:
         if a["id"] == alert_id:
             return a
     return None
+
+
+def update_alert_status(
+    alert_id: int,
+    new_status: str,
+    updated_by: str,
+) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """
+    Transition an alert's investigation status (Step 5.1).
+    Records who changed the status (`updated_by`), when (`updated_at`), and manages
+    `resolved_at` (set on RESOLVED/DISMISSED, cleared if reopened to OPEN/INVESTIGATING).
+    Returns (updated_alert_dict, old_status_or_error_code).
+    """
+    status_upper = str(new_status or "").strip().upper()
+    if status_upper not in VALID_ALERT_STATUSES:
+        return None, "invalid_status"
+
+    now = datetime.now(timezone.utc)
+    actor = sanitize_string(updated_by, max_length=64) or "admin"
+
+    if has_app_context():
+        try:
+            row = db.session.get(SecurityAlert, alert_id)
+            if not row:
+                return None, "not_found"
+
+            old_status = row.status
+            row.status = status_upper
+            row.updated_at = now
+            row.updated_by = actor
+            if status_upper in (ALERT_STATUS_RESOLVED, ALERT_STATUS_DISMISSED):
+                row.resolved_at = row.resolved_at or now
+            else:
+                row.resolved_at = None
+
+            db.session.commit()
+            return row.to_dict(), old_status
+        except SQLAlchemyError as exc:
+            db.session.rollback()
+            logger.warning("Failed to update alert status in DB, falling back to memory buffer: %s", exc)
+
+    for alert in _ALERTS:
+        if alert["id"] == alert_id:
+            old_status = alert["status"]
+            now_iso = now.isoformat()
+            alert["status"] = status_upper
+            alert["updated_at"] = now_iso
+            alert["updated_by"] = actor
+            if status_upper in (ALERT_STATUS_RESOLVED, ALERT_STATUS_DISMISSED):
+                alert["resolved_at"] = alert.get("resolved_at") or now_iso
+            else:
+                alert["resolved_at"] = None
+            return dict(alert), old_status
+
+    return None, "not_found"
 
 
 def count_active_alerts() -> int:

@@ -1,6 +1,13 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from app.auth.rbac import admin_required
-from app.detection.alert_manager import get_alert_by_id, query_alerts
+from app.models.security_alert import VALID_ALERT_STATUSES
+from app.detection.alert_manager import (
+    get_alert_by_id,
+    query_alerts,
+    update_alert_status,
+)
+from app.detection.event_collector import record_security_event, resolve_client_ip
+from app.detection.event_types import EVENT_ADMIN_ACTION
 
 alerts_bp = Blueprint("alerts", __name__, url_prefix="/api/alerts")
 
@@ -48,4 +55,63 @@ def get_alert_detail(alert_id: int):
     return jsonify({
         "status": "ok",
         "alert": alert,
+    }), 200
+
+
+@alerts_bp.route("/<int:alert_id>/status", methods=["PATCH"])
+@admin_required
+def change_alert_status(alert_id: int):
+    """Admin-only alert investigation status transition endpoint (Step 5.1)."""
+    data = request.get_json(silent=True) or {}
+    raw_status = data.get("status")
+    if not isinstance(raw_status, str) or not raw_status.strip():
+        return jsonify({
+            "error": "Bad Request",
+            "message": (
+                f"Field 'status' is required. Allowed statuses: "
+                f"{', '.join(sorted(VALID_ALERT_STATUSES))}."
+            ),
+        }), 400
+
+    new_status = raw_status.strip().upper()
+    if new_status not in VALID_ALERT_STATUSES:
+        return jsonify({
+            "error": "Bad Request",
+            "message": (
+                f"Invalid status '{raw_status}'. Allowed statuses: "
+                f"{', '.join(sorted(VALID_ALERT_STATUSES))}."
+            ),
+        }), 400
+
+    updated, result_info = update_alert_status(
+        alert_id=alert_id,
+        new_status=new_status,
+        updated_by=g.current_user.username,
+    )
+    if updated is None:
+        return jsonify({
+            "error": "Not Found",
+            "message": "Security alert not found.",
+        }), 404
+
+    old_status = result_info
+    record_security_event(
+        EVENT_ADMIN_ACTION,
+        user_id=g.current_user.id,
+        username=g.current_user.username,
+        ip_address=resolve_client_ip(),
+        success=True,
+        details={
+            "action": "alert_status_updated",
+            "alert_id": alert_id,
+            "alert_type": updated["alert_type"],
+            "old_status": old_status,
+            "new_status": updated["status"],
+        },
+    )
+
+    return jsonify({
+        "status": "ok",
+        "message": f"Alert #{alert_id} status updated to '{updated['status']}'.",
+        "alert": updated,
     }), 200
