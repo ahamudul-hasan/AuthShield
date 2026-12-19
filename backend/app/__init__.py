@@ -7,6 +7,7 @@ from app.auth.routes import auth_bp
 from app.alerts.routes import alerts_bp
 from app.dashboard.routes import dashboard_bp
 from app.admin.routes import admin_bp
+from app.defense.routes import defense_bp
 from app.cli import register_cli_commands
 
 
@@ -33,6 +34,7 @@ def create_app(config_name=None):
     app.register_blueprint(alerts_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(defense_bp)
 
     # Register Flask CLI commands
     register_cli_commands(app)

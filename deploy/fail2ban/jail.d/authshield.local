@@ -1,0 +1,16 @@
+# AuthShield Fail2Ban jail configuration (Step 5.3)
+# Install into /etc/fail2ban/jail.d/authshield.local via deploy/fail2ban/install_wsl.sh
+[authshield]
+enabled   = true
+port      = 5000
+protocol  = tcp
+filter    = authshield
+logpath   = /mnt/c/Work/Trimester/13th trimester/Computer Security/AuthShield/logs/auth.log
+backend   = polling
+banaction = iptables-multiport
+maxretry  = 5
+findtime  = 600
+bantime   = 900
+# By default Fail2Ban ignores 127.0.0.1/8; in local lab tests adjust ignoreip or attack from another host/VM.
+action    = iptables-multiport[name=authshield, port="5000", protocol=tcp]
+            authshield-event[hook_url="http://127.0.0.1:5000/api/defense/fail2ban/webhook", hook_secret="change-this-fail2ban-secret", jail="authshield"]

@@ -187,12 +187,14 @@ def write_fail2ban_auth_log(
         return
 
     log_path_str = current_app.config.get("AUTH_LOG_PATH")
-    if not log_path_str or not source_ip:
+    valid_ip = _parse_valid_ip(source_ip)
+    if not log_path_str or not valid_ip:
         return
 
     ts = (timestamp or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M:%S")
-    safe_user = re.sub(r"[^A-Za-z0-9_.-]", "_", username or "unknown")[:64]
-    line = f"{ts} Failed login attempt for user={safe_user} from {source_ip}\n"
+    cleaned_user = (username or "").strip()
+    safe_user = re.sub(r"[^A-Za-z0-9_.-]", "_", cleaned_user)[:64] if cleaned_user else "unknown"
+    line = f"{ts} Failed login attempt for user={safe_user} from {valid_ip}\n"
 
     try:
         log_path = Path(log_path_str)

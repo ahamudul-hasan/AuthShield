@@ -32,6 +32,11 @@ from app.detection.alert_manager import (
     count_active_alerts,
     clear_alerts,
 )
+from app.detection.fail2ban_bridge import (
+    exec_fail2ban_client,
+    get_fail2ban_status,
+    record_fail2ban_action,
+)
 
 __all__ = [
     "analyze_event",
@@ -59,4 +64,7 @@ __all__ = [
     "update_alert_status",
     "count_active_alerts",
     "clear_alerts",
+    "exec_fail2ban_client",
+    "get_fail2ban_status",
+    "record_fail2ban_action",
 ]

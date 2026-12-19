@@ -7,6 +7,7 @@ from app.auth.validator import validate_password
 from app.detection.events import record_security_event, EVENT_ADMIN_ACTION
 from app.detection.event_repository import purge_expired_events
 from app.detection.detector import run_periodic_sweep
+from app.detection.fail2ban_bridge import record_fail2ban_action
 
 
 def register_cli_commands(app: Flask) -> None:
@@ -78,3 +79,22 @@ def register_cli_commands(app: Flask) -> None:
             f"Detector sweep complete: findings={result.get('findings_count', 0)}, "
             f"alerts={len(result.get('alerts', []))}"
         )
+
+    @app.cli.command("fail2ban-record")
+    @click.option("--action", required=True, type=click.Choice(["ban", "unban"], case_sensitive=False))
+    @click.option("--ip", "ip_address", required=True, help="Source IP banned or unbanned by Fail2Ban")
+    @click.option("--jail", default=None, help="Fail2Ban jail name (defaults to FAIL2BAN_JAIL)")
+    @click.option("--reason", default=None, help="Optional ban/unban context")
+    def fail2ban_record_command(action: str, ip_address: str, jail: str, reason: str):
+        """Record a Fail2Ban ban/unban action as IP_BLOCKED or IP_UNBLOCKED (Step 5.3)."""
+        try:
+            ev = record_fail2ban_action(
+                action=action,
+                ip_address=ip_address,
+                jail=jail,
+                reason=reason,
+                actor="fail2ban_cli",
+            )
+        except ValueError as exc:
+            raise click.ClickException(str(exc))
+        click.echo(f"Recorded {ev['event_type']} for {ev['source_ip']} (jail={ev['details']['jail']}).")

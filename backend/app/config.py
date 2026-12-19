@@ -130,6 +130,12 @@ class Config:
     # Step 4.10: Alert Deduplication / Incident Grouping Window
     ALERT_GROUPING_WINDOW_MINUTES = int(os.environ.get("ALERT_GROUPING_WINDOW_MINUTES", 30))
 
+    # Step 5.3: Fail2Ban Intrusion Prevention Integration
+    FAIL2BAN_ENABLED = os.environ.get("FAIL2BAN_ENABLED", "False").lower() == "true"
+    FAIL2BAN_JAIL = os.environ.get("FAIL2BAN_JAIL", "authshield")
+    FAIL2BAN_WEBHOOK_SECRET = os.environ.get("FAIL2BAN_WEBHOOK_SECRET", None)
+    FAIL2BAN_CLIENT_BIN = os.environ.get("FAIL2BAN_CLIENT_BIN", "fail2ban-client")
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""
