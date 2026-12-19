@@ -7,6 +7,11 @@ from app.detection.fail2ban_bridge import (
     get_fail2ban_status,
     record_fail2ban_action,
 )
+from app.detection.responder import (
+    get_response_policy,
+    query_defense_actions,
+    reverse_defense_action,
+)
 from app.models.user import User
 from app.extensions import db
 
@@ -109,3 +114,61 @@ def fail2ban_manage_ip(action: str):
         return jsonify({"error": "Bad Request", "message": str(exc)}), 400
 
     return jsonify({"status": "ok", **result}), 200
+
+
+@defense_bp.route("/policy", methods=["GET"])
+@admin_required
+def defense_policy():
+    """Admin-only endpoint returning active automated response policy (Step 5.4)."""
+    return jsonify({"status": "ok", "policy": get_response_policy()}), 200
+
+
+@defense_bp.route("/actions", methods=["GET"])
+@admin_required
+def list_defense_actions():
+    """Admin-only endpoint listing active/reversed/expired defensive response actions."""
+    status = request.args.get("status")
+    action_type = request.args.get("action_type")
+    source_ip = request.args.get("source_ip")
+    target_user_id_raw = request.args.get("target_user_id")
+    target_user_id = None
+    if target_user_id_raw is not None:
+        try:
+            target_user_id = int(target_user_id_raw)
+        except ValueError:
+            return jsonify({"error": "Bad Request", "message": "target_user_id must be an integer."}), 400
+
+    actions, total = query_defense_actions(
+        status=status,
+        action_type=action_type,
+        source_ip=source_ip,
+        target_user_id=target_user_id,
+    )
+    return jsonify({"status": "ok", "actions": actions, "total": total}), 200
+
+
+@defense_bp.route("/actions/<int:action_id>/reverse", methods=["POST"])
+@admin_required
+def reverse_defense(action_id: int):
+    """Admin-only safe unban/reversal endpoint for automated or manual defense actions (Step 5.4)."""
+    data = request.get_json(silent=True) or {}
+    reason = str(data.get("reason", "admin_manual_reversal")).strip() or "admin_manual_reversal"
+    action, outcome = reverse_defense_action(
+        action_id=action_id,
+        reversed_by=g.current_user.username,
+        reason=reason,
+    )
+    if outcome == "not_found" or action is None:
+        return jsonify({"error": "Not Found", "message": "Defense action not found."}), 404
+    if outcome == "already_inactive":
+        return jsonify({
+            "error": "Bad Request",
+            "message": f"Defense action is already '{action['status']}'.",
+            "action": action,
+        }), 400
+
+    return jsonify({
+        "status": "ok",
+        "message": f"Defense action #{action_id} reversed.",
+        "action": action,
+    }), 200

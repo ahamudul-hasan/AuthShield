@@ -136,6 +136,19 @@ class Config:
     FAIL2BAN_WEBHOOK_SECRET = os.environ.get("FAIL2BAN_WEBHOOK_SECRET", None)
     FAIL2BAN_CLIENT_BIN = os.environ.get("FAIL2BAN_CLIENT_BIN", "fail2ban-client")
 
+    # Step 5.4: Cautious Automated Response Policy
+    AUTO_RESPONSE_ENABLED = os.environ.get("AUTO_RESPONSE_ENABLED", "True").lower() == "true"
+    AUTO_RESPONSE_MIN_SCORE = int(os.environ.get("AUTO_RESPONSE_MIN_SCORE", 60))
+    AUTO_RESPONSE_CRITICAL_SCORE = int(os.environ.get("AUTO_RESPONSE_CRITICAL_SCORE", 80))
+    AUTO_RESPONSE_IP_BAN_MINUTES = int(os.environ.get("AUTO_RESPONSE_IP_BAN_MINUTES", 15))
+    AUTO_RESPONSE_THROTTLE_MINUTES = int(os.environ.get("AUTO_RESPONSE_THROTTLE_MINUTES", 15))
+    AUTO_RESPONSE_THROTTLED_LIMIT = os.environ.get("AUTO_RESPONSE_THROTTLED_LIMIT", "2 per minute")
+    AUTO_RESPONSE_SHARED_IP_ALLOWLIST = [
+        p.strip()
+        for p in os.environ.get("AUTO_RESPONSE_SHARED_IP_ALLOWLIST", "127.0.0.1,::1").split(",")
+        if p.strip()
+    ]
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""

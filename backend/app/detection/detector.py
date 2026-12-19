@@ -12,6 +12,7 @@ from app.detection.event_types import (
 from app.detection.rules import evaluate_targeted_rules, evaluate_sweep_rules
 from app.detection.risk_engine import calculate_risk
 from app.detection.alert_manager import process_findings
+from app.detection.responder import evaluate_automated_response
 
 logger = logging.getLogger("authshield.detector")
 
@@ -44,6 +45,7 @@ def analyze_event(event_payload: Dict[str, Any]) -> Dict[str, Any]:
 
     risk_assessment = calculate_risk(findings)
     alerts = process_findings(findings, risk_assessment)
+    response_actions = evaluate_automated_response(findings, risk_assessment, alerts)
 
     return {
         "analyzed": True,
@@ -51,6 +53,7 @@ def analyze_event(event_payload: Dict[str, Any]) -> Dict[str, Any]:
         "risk_score": risk_assessment["risk_score"],
         "severity": risk_assessment["severity"],
         "alerts": alerts,
+        "response_actions": response_actions,
     }
 
 
@@ -72,6 +75,7 @@ def _execute_sweep() -> Dict[str, Any]:
 
     risk_assessment = calculate_risk(findings)
     alerts = process_findings(findings, risk_assessment)
+    response_actions = evaluate_automated_response(findings, risk_assessment, alerts)
 
     return {
         "swept": True,
@@ -79,6 +83,7 @@ def _execute_sweep() -> Dict[str, Any]:
         "risk_score": risk_assessment["risk_score"],
         "severity": risk_assessment["severity"],
         "alerts": alerts,
+        "response_actions": response_actions,
     }
 
 

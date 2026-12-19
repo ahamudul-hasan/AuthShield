@@ -56,10 +56,17 @@ def rate_limit_account_key() -> str:
 def dynamic_limit(config_key: str, default: str) -> Callable[[], str]:
     """
     Return a callable evaluated per request by Flask-Limiter so endpoint limits
-    can be configured via environment variables or Flask `app.config`.
+    can be configured via environment variables or Flask `app.config`, and
+    tightened automatically when `TIGHTEN_RATE_LIMIT` is active for the source IP.
     """
     def _limit() -> str:
         if has_app_context():
+            try:
+                from app.detection.responder import is_ip_throttled
+                if is_ip_throttled(_resolved_ip()):
+                    return str(current_app.config.get("AUTO_RESPONSE_THROTTLED_LIMIT", "2 per minute"))
+            except Exception:
+                pass
             return str(current_app.config.get(config_key, default))
         return default
 

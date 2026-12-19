@@ -37,6 +37,16 @@ from app.detection.fail2ban_bridge import (
     get_fail2ban_status,
     record_fail2ban_action,
 )
+from app.detection.responder import (
+    clear_defense_actions,
+    evaluate_automated_response,
+    get_response_policy,
+    is_account_flagged_for_review,
+    is_ip_restricted,
+    is_ip_throttled,
+    query_defense_actions,
+    reverse_defense_action,
+)
 
 __all__ = [
     "analyze_event",
@@ -67,4 +77,12 @@ __all__ = [
     "exec_fail2ban_client",
     "get_fail2ban_status",
     "record_fail2ban_action",
+    "clear_defense_actions",
+    "evaluate_automated_response",
+    "get_response_policy",
+    "is_account_flagged_for_review",
+    "is_ip_restricted",
+    "is_ip_throttled",
+    "query_defense_actions",
+    "reverse_defense_action",
 ]

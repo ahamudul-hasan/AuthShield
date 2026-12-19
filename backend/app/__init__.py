@@ -1,5 +1,5 @@
 import os
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from app.config import config_by_name
 from app.extensions import db, migrate, cors, limiter
 from app.errors import register_error_handlers
@@ -46,6 +46,28 @@ def create_app(config_name=None):
 
     # Register JSON error handlers
     register_error_handlers(app)
+
+    _RESTRICTED_AUTH_PATHS = frozenset({
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/verify-mfa",
+        "/api/auth/recovery",
+        "/api/auth/forgot-password",
+        "/api/auth/reset-password",
+    })
+
+    @app.before_request
+    def enforce_temporary_ip_restriction():
+        """Enforce active Step 5.4 temporary IP blocks on sensitive auth routes."""
+        if request.path in _RESTRICTED_AUTH_PATHS:
+            from app.detection.event_collector import resolve_client_ip
+            from app.detection.responder import is_ip_restricted
+            client_ip = resolve_client_ip()
+            if client_ip and is_ip_restricted(client_ip):
+                return jsonify({
+                    "error": "Forbidden",
+                    "message": "Source IP is temporarily restricted due to suspicious activity.",
+                }), 403
 
     # Health check & database readiness endpoint (Step 1.6)
     @app.route("/api/health", methods=["GET"])

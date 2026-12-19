@@ -5,6 +5,7 @@ from app.models.session import UserSession
 from app.models.password_reset_token import PasswordResetToken
 from app.models.security_event import SecurityEvent
 from app.models.security_alert import SecurityAlert
+from app.models.defense_action import DefenseAction
 
 __all__ = [
     "User",
@@ -13,4 +14,5 @@ __all__ = [
     "PasswordResetToken",
     "SecurityEvent",
     "SecurityAlert",
+    "DefenseAction",
 ]
