@@ -6,7 +6,7 @@ const EVENT_COLUMNS: TableColumn<SecurityEvent>[] = [
   { key: 'timestamp', header: 'Timestamp', render: (event) => event.timestamp },
   { key: 'event_type', header: 'Event Type', render: (event) => event.event_type },
   { key: 'username', header: 'User', render: (event) => event.username ?? '—' },
-  { key: 'ip_address', header: 'IP Address', render: (event) => event.ip_address ?? '—' },
+  { key: 'source_ip', header: 'IP Address', render: (event) => event.source_ip ?? '—' },
   {
     key: 'success',
     header: 'Outcome',

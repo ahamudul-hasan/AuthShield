@@ -86,17 +86,26 @@ export interface MfaEnableResponse {
   warning?: string
 }
 
+export interface RelatedAlertSummary {
+  id: number
+  alert_type: string
+  severity: AlertSeverity | string
+  status: AlertStatus | string
+  risk_score: number
+}
+
 export interface SecurityEvent {
   id: number
   timestamp: string
   event_type: string
   user_id?: number | null
   username?: string | null
-  ip_address?: string | null
+  source_ip?: string | null
   user_agent?: string | null
-  success: boolean
-  reason?: string | null
-  metadata?: Record<string, unknown>
+  success: boolean | null
+  attempted_identifier?: string | null
+  details?: Record<string, unknown>
+  related_alert?: RelatedAlertSummary | null
 }
 
 export interface SecurityAlert {

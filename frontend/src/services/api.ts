@@ -131,19 +131,20 @@ export const alertsApi = {
 }
 
 export const adminApi = {
-  listUsers: () => api.get<{ status: string; users: User[] }>('/admin/users'),
+  listUsers: () => api.get<{ users: User[]; total: number }>('/users'),
   updateUserRole: (userId: number, role: string) =>
-    api.patch(`/admin/users/${userId}/role`, { role }),
+    api.patch(`/users/${userId}/role`, { role }),
   updateUserStatus: (userId: number, is_active: boolean) =>
-    api.patch(`/admin/users/${userId}/status`, { is_active }),
+    api.patch(`/users/${userId}/status`, { is_active }),
   listEvents: (params?: {
     event_type?: string
-    username?: string
-    ip_address?: string
+    user_id?: number
+    source_ip?: string
+    success?: boolean
     limit?: number
     offset?: number
   }) =>
-    api.get<{ status: string; events: SecurityEvent[]; total: number }>('/admin/events', {
+    api.get<{ events: SecurityEvent[]; total: number; server_time?: string }>('/events', {
       params,
     }),
 }
