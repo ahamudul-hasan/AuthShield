@@ -12,7 +12,21 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///dev.db")
     RATELIMIT_DEFAULT = os.environ.get("RATELIMIT_DEFAULT", "200 per day;50 per hour")
-    RATELIMIT_STORAGE_URI = "memory://"
+    RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
+    RATELIMIT_HEADERS_ENABLED = os.environ.get("RATELIMIT_HEADERS_ENABLED", "True").lower() == "true"
+
+    # Step 5.2: Configurable Application-Level Rate Limits (source IP + account context)
+    RATELIMIT_LOGIN_IP = os.environ.get("RATELIMIT_LOGIN_IP", "20 per minute")
+    RATELIMIT_LOGIN_ACCOUNT = os.environ.get("RATELIMIT_LOGIN_ACCOUNT", "10 per minute")
+    RATELIMIT_REGISTER_IP = os.environ.get("RATELIMIT_REGISTER_IP", "10 per minute")
+    RATELIMIT_MFA_VERIFY_IP = os.environ.get("RATELIMIT_MFA_VERIFY_IP", "10 per minute")
+    RATELIMIT_MFA_VERIFY_ACCOUNT = os.environ.get("RATELIMIT_MFA_VERIFY_ACCOUNT", "10 per minute")
+    RATELIMIT_MFA_MANAGE_IP = os.environ.get("RATELIMIT_MFA_MANAGE_IP", "5 per minute")
+    RATELIMIT_RECOVERY_IP = os.environ.get("RATELIMIT_RECOVERY_IP", "10 per minute")
+    RATELIMIT_RECOVERY_ACCOUNT = os.environ.get("RATELIMIT_RECOVERY_ACCOUNT", "5 per minute")
+    RATELIMIT_PASSWORD_RESET_REQUEST_IP = os.environ.get("RATELIMIT_PASSWORD_RESET_REQUEST_IP", "5 per minute")
+    RATELIMIT_PASSWORD_RESET_REQUEST_ACCOUNT = os.environ.get("RATELIMIT_PASSWORD_RESET_REQUEST_ACCOUNT", "3 per minute")
+    RATELIMIT_PASSWORD_RESET_CONFIRM_IP = os.environ.get("RATELIMIT_PASSWORD_RESET_CONFIRM_IP", "5 per minute")
 
     # Session security
     SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "authshield_session")

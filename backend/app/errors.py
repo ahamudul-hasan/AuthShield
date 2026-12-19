@@ -1,4 +1,5 @@
 from flask import jsonify, request
+from app.detection.event_collector import resolve_client_ip
 from app.detection.events import record_security_event, EVENT_RATE_LIMITED
 
 
@@ -42,15 +43,21 @@ def register_error_handlers(app):
 
     @app.errorhandler(429)
     def ratelimit_handler(error):
+        limit_desc = str(getattr(error, "description", "")) if error is not None else ""
         record_security_event(
             EVENT_RATE_LIMITED,
-            ip_address=request.remote_addr,
+            ip_address=resolve_client_ip(),
             success=False,
-            details={"path": request.path, "method": request.method},
+            details={
+                "path": request.path,
+                "method": request.method,
+                "limit": limit_desc,
+            },
         )
         return jsonify({
             "error": "Too Many Requests",
-            "message": "Rate limit exceeded. Please try again later."
+            "message": "Rate limit exceeded. Please try again later.",
+            "limit": limit_desc or None,
         }), 429
 
     @app.errorhandler(500)

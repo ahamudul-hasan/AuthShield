@@ -42,6 +42,11 @@ from app.auth.session_manager import (
     login_required,
     hash_session_token,
 )
+from app.auth.rate_limit import (
+    dynamic_limit,
+    rate_limit_account_key,
+    rate_limit_ip_key,
+)
 from app.auth.reset import (
     create_password_reset_token,
     send_reset_email_dev_console,
@@ -84,6 +89,7 @@ def auth_status():
 
 
 @auth_bp.route("/register", methods=["POST"])
+@limiter.limit(dynamic_limit("RATELIMIT_REGISTER_IP", "10 per minute"), key_func=rate_limit_ip_key)
 def register():
     """Register a new user with Argon2id password hashing. Never accepts role assignment."""
     data = request.get_json(silent=True) or {}
@@ -157,6 +163,8 @@ def register():
 
 
 @auth_bp.route("/login", methods=["POST"])
+@limiter.limit(dynamic_limit("RATELIMIT_LOGIN_IP", "20 per minute"), key_func=rate_limit_ip_key)
+@limiter.limit(dynamic_limit("RATELIMIT_LOGIN_ACCOUNT", "10 per minute"), key_func=rate_limit_account_key)
 def login():
     """Verify user password and rehash outdated parameters if needed."""
     data = request.get_json(silent=True) or {}
@@ -404,7 +412,8 @@ def change_password():
 
 
 @auth_bp.route("/verify-mfa", methods=["POST"])
-@limiter.limit("10 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_MFA_VERIFY_IP", "10 per minute"), key_func=rate_limit_ip_key)
+@limiter.limit(dynamic_limit("RATELIMIT_MFA_VERIFY_ACCOUNT", "10 per minute"), key_func=rate_limit_account_key)
 def verify_mfa():
     """
     Verify TOTP MFA code for a user with pending MFA authentication.
@@ -530,7 +539,7 @@ def verify_mfa():
 
 
 @auth_bp.route("/mfa/setup", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_MFA_MANAGE_IP", "5 per minute"), key_func=rate_limit_ip_key)
 def mfa_setup():
     """
     Initiate TOTP MFA enrollment: generates a secret and a QR code Data URI.
@@ -583,7 +592,7 @@ def mfa_setup():
 
 
 @auth_bp.route("/mfa/enable", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_MFA_MANAGE_IP", "5 per minute"), key_func=rate_limit_ip_key)
 def mfa_enable():
     """
     Confirm 6-digit TOTP code and enable MFA on the user account.
@@ -661,7 +670,7 @@ def mfa_enable():
 
 
 @auth_bp.route("/mfa/disable", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_MFA_MANAGE_IP", "5 per minute"), key_func=rate_limit_ip_key)
 def mfa_disable():
     """
     Disable MFA after reauthentication with password and current TOTP code.
@@ -751,7 +760,8 @@ def mfa_disable():
 
 
 @auth_bp.route("/recovery", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_RECOVERY_IP", "10 per minute"), key_func=rate_limit_ip_key)
+@limiter.limit(dynamic_limit("RATELIMIT_RECOVERY_ACCOUNT", "5 per minute"), key_func=rate_limit_account_key)
 def recovery_login():
     """
     Log in using a one-time recovery code when authenticator device is lost.
@@ -909,7 +919,7 @@ def recovery_login():
 
 
 @auth_bp.route("/mfa/recovery-codes/regenerate", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_MFA_MANAGE_IP", "5 per minute"), key_func=rate_limit_ip_key)
 def regenerate_recovery_codes():
     """Regenerate a fresh set of one-time recovery codes for an MFA-enabled user."""
     data = request.get_json(silent=True) or {}
@@ -1049,7 +1059,8 @@ def logout():
 
 
 @auth_bp.route("/forgot-password", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_PASSWORD_RESET_REQUEST_IP", "5 per minute"), key_func=rate_limit_ip_key)
+@limiter.limit(dynamic_limit("RATELIMIT_PASSWORD_RESET_REQUEST_ACCOUNT", "3 per minute"), key_func=rate_limit_account_key)
 def forgot_password():
     """
     Accept a password reset request (Step 2.8).
@@ -1093,7 +1104,7 @@ def forgot_password():
 
 
 @auth_bp.route("/reset-password", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit(dynamic_limit("RATELIMIT_PASSWORD_RESET_CONFIRM_IP", "5 per minute"), key_func=rate_limit_ip_key)
 def reset_password():
     """
     Complete password reset using a valid single-use reset token (Step 2.8).
