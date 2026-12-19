@@ -5,6 +5,12 @@ import type {
   DashboardStats,
   DefenseAction,
   DefensePolicy,
+  LoginResponse,
+  MfaEnableResponse,
+  MfaSetupResponse,
+  MfaVerifyResponse,
+  PasswordValidationResult,
+  RecoveryResponse,
   SecurityAlert,
   SecurityEvent,
   User,
@@ -19,35 +25,88 @@ export const api = axios.create({
   },
 })
 
+export interface ApiErrorInfo {
+  message: string
+  errors: string[]
+}
+
+export function extractApiError(err: unknown, fallback = 'Request failed. Please try again.'): ApiErrorInfo {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as
+      | {
+          message?: string
+          error?: string
+          details?: { errors?: string[] }
+        }
+      | undefined
+    const detailErrors = Array.isArray(data?.details?.errors) ? data.details.errors : []
+    return {
+      message: data?.message || data?.error || err.message || fallback,
+      errors: detailErrors,
+    }
+  }
+  return {
+    message: err instanceof Error ? err.message : fallback,
+    errors: [],
+  }
+}
+
 export const healthApi = {
   getHealth: () =>
     api.get<{ status: string; service: string; version: string; database: string }>('/health'),
 }
 
 export const authApi = {
-  getStatus: () => api.get<{ authenticated: boolean; user?: User }>('/auth/status'),
-  getMe: () => api.get<{ status: string; user: User }>('/auth/me'),
+  getStatus: () =>
+    api.get<{ status: string; module: string; default_algorithm: string; mfa_supported: boolean }>(
+      '/auth/status',
+    ),
+  getMe: () => api.get<{ user: User; session: UserSession }>('/auth/me'),
+  validatePassword: (payload: { password: string; username?: string; email?: string }) =>
+    api.post<PasswordValidationResult>('/auth/validate-password', payload),
   login: (payload: { username: string; password: string }) =>
-    api.post('/auth/login', payload),
+    api.post<LoginResponse>('/auth/login', payload),
   register: (payload: { username: string; email: string; password: string }) =>
-    api.post('/auth/register', payload),
-  logout: () => api.post('/auth/logout'),
+    api.post<{ message: string; user: User; password_algorithm: string }>('/auth/register', payload),
+  logout: () => api.post<{ message: string }>('/auth/logout'),
   verifyMfa: (payload: { mfa_token: string; code: string }) =>
-    api.post('/auth/verify-mfa', payload),
-  verifyRecovery: (payload: { mfa_token: string; recovery_code: string }) =>
-    api.post('/auth/recovery', payload),
-  getSessions: () => api.get<{ status: string; sessions: UserSession[] }>('/auth/sessions'),
-  revokeSession: (sessionId: number) => api.delete(`/auth/sessions/${sessionId}`),
-  revokeAllSessions: () => api.delete('/auth/sessions'),
-  setupMfa: () => api.post('/auth/mfa/setup'),
-  enableMfa: (code: string) => api.post('/auth/mfa/enable', { code }),
-  disableMfa: (payload: { password: string; code: string }) =>
-    api.post('/auth/mfa/disable', payload),
-  changePassword: (payload: { current_password: string; new_password: string }) =>
-    api.post('/auth/change-password', payload),
-  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+    api.post<MfaVerifyResponse>('/auth/verify-mfa', payload),
+  verifyRecovery: (payload: {
+    mfa_token?: string
+    username?: string
+    password?: string
+    recovery_code: string
+  }) => api.post<RecoveryResponse>('/auth/recovery', payload),
+  getSessions: () => api.get<{ sessions: UserSession[]; total: number }>('/auth/sessions'),
+  revokeSession: (sessionId: number) =>
+    api.delete<{ message: string }>(`/auth/sessions/${sessionId}`),
+  revokeOtherSessions: () =>
+    api.delete<{ message: string; revoked_count: number }>('/auth/sessions'),
+  setupMfa: (payload: { username: string; password: string }) =>
+    api.post<MfaSetupResponse>('/auth/mfa/setup', payload),
+  enableMfa: (payload: { setup_token: string; code: string }) =>
+    api.post<MfaEnableResponse>('/auth/mfa/enable', payload),
+  disableMfa: (payload: { username: string; password: string; code: string }) =>
+    api.post<{ message: string; mfa_enabled: boolean }>('/auth/mfa/disable', payload),
+  getRecoveryCodesStatus: (username: string) =>
+    api.get<{ mfa_enabled: boolean; remaining_recovery_codes: number }>(
+      '/auth/mfa/recovery-codes/status',
+      { params: { username } },
+    ),
+  regenerateRecoveryCodes: (payload: { username: string; password: string }) =>
+    api.post<{ message: string; recovery_codes: string[]; warning?: string }>(
+      '/auth/mfa/recovery-codes/regenerate',
+      payload,
+    ),
+  changePassword: (payload: { username: string; current_password: string; new_password: string }) =>
+    api.post<{ message: string; password_algorithm: string }>('/auth/change-password', payload),
+  forgotPassword: (email: string) =>
+    api.post<{ message: string }>('/auth/forgot-password', { email }),
   resetPassword: (payload: { token: string; new_password: string }) =>
-    api.post('/auth/reset-password', payload),
+    api.post<{ message: string; mfa_required_on_next_login: boolean; revoked_sessions: number }>(
+      '/auth/reset-password',
+      payload,
+    ),
 }
 
 export const dashboardApi = {

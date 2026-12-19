@@ -20,19 +20,71 @@ export interface User {
   mfa_enabled: boolean
   created_at?: string
   last_login_at?: string | null
-  failed_login_attempts?: number
-  locked_until?: string | null
+  failed_attempts?: number
+  lockout_until?: string | null
 }
 
 export interface UserSession {
   id: number
+  user_id?: number
   ip_address: string | null
   user_agent: string | null
-  created_at: string
-  last_seen_at?: string | null
-  expires_at: string
+  created_at: string | null
+  last_active_at: string | null
+  expires_at: string | null
   is_current?: boolean
-  is_revoked: boolean
+  is_active?: boolean
+}
+
+export interface PasswordValidationResult {
+  is_valid: boolean
+  score: number
+  strength: string
+  errors: string[]
+  suggestions: string[]
+  is_passphrase: boolean
+}
+
+export interface LoginResponse {
+  message: string
+  mfa_required: boolean
+  mfa_token?: string
+  hash_upgraded?: boolean
+  user?: User
+  session_token?: string
+  session?: UserSession
+}
+
+export interface MfaVerifyResponse {
+  message: string
+  user: User
+  authenticated: boolean
+  session_token?: string
+  session?: UserSession
+}
+
+export interface RecoveryResponse {
+  message: string
+  authenticated: boolean
+  mfa_reset?: boolean
+  require_mfa_re_enroll?: boolean
+  user: User
+  session?: UserSession
+}
+
+export interface MfaSetupResponse {
+  message: string
+  setup_token: string
+  secret: string
+  provisioning_uri: string
+  qr_code: string
+}
+
+export interface MfaEnableResponse {
+  message: string
+  mfa_enabled: boolean
+  recovery_codes: string[]
+  warning?: string
 }
 
 export interface SecurityEvent {
