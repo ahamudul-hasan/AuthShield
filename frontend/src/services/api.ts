@@ -6,6 +6,7 @@ import type {
   DashboardStats,
   DefenseAction,
   DefensePolicy,
+  IpAnalysisResponse,
   LoginResponse,
   MfaEnableResponse,
   MfaSetupResponse,
@@ -114,6 +115,8 @@ export const dashboardApi = {
   getSummary: () => api.get<DashboardStats>('/dashboard/summary'),
   getOverview: (hours = 24) =>
     api.get<DashboardOverview>('/dashboard/overview', { params: { hours } }),
+  getIpAnalysis: (params?: { ip?: string; only_blocked?: boolean; limit?: number }) =>
+    api.get<IpAnalysisResponse>('/dashboard/ip-analysis', { params }),
 }
 
 export const alertsApi = {
@@ -160,6 +163,6 @@ export const defenseApi = {
   reverseAction: (actionId: number, reason?: string) =>
     api.post(`/defense/actions/${actionId}/reverse`, { reason }),
   getFail2banStatus: () => api.get('/defense/fail2ban/status'),
-  runFail2banAction: (action: 'ban' | 'unban', ip_address: string, jail?: string) =>
-    api.post(`/defense/fail2ban/${action}`, { ip_address, jail }),
+  runFail2banAction: (action: 'ban' | 'unban', ip: string, jail?: string, reason?: string) =>
+    api.post(`/defense/fail2ban/${action}`, { ip, jail, reason }),
 }

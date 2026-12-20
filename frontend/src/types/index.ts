@@ -264,6 +264,48 @@ export interface DashboardOverview {
   recent_events: DashboardEventItem[]
 }
 
+export interface IpAnalysisAlertSummary {
+  id: number
+  alert_type: string
+  severity: AlertSeverity | string
+  status: AlertStatus | string
+  risk_score: number
+  description: string
+  last_seen: string | null
+}
+
+export interface IpActiveBlockSummary {
+  id: number
+  action_type: string
+  risk_score: number
+  reason: string
+  created_at: string | null
+  expires_at: string | null
+}
+
+export interface IpAnalysisEntry {
+  source_ip: string
+  failed_attempts: number
+  successful_logins: number
+  total_events: number
+  targeted_accounts: number
+  most_recent_activity: string | null
+  related_alerts: IpAnalysisAlertSummary[]
+  related_alerts_count: number
+  is_blocked: boolean
+  is_throttled: boolean
+  active_block_action: IpActiveBlockSummary | null
+  is_shared_or_allowlisted: boolean
+  shared_reason: string | null
+}
+
+export interface IpAnalysisResponse {
+  status: string
+  ips: IpAnalysisEntry[]
+  total: number
+  generated_at: string
+}
+
 export interface NavItem {
   label: string
   path: string

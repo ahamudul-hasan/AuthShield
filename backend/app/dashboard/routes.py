@@ -7,10 +7,11 @@ from app.auth.rbac import admin_required
 from app.detection.alert_manager import count_active_alerts
 from app.detection.event_repository import count_total_events
 from app.detection.event_types import EVENT_LOGIN_FAILURE, EVENT_LOGIN_SUCCESS
-from app.detection.responder import _expire_stale_actions
+from app.detection.responder import _expire_stale_actions, is_protected_or_shared_ip
 from app.extensions import db
 from app.models.defense_action import (
     ACTION_TEMP_IP_BLOCK,
+    ACTION_TIGHTEN_RATE_LIMIT,
     DEFENSE_STATUS_ACTIVE,
     DefenseAction,
 )
@@ -425,3 +426,176 @@ def dashboard_overview():
         }), 400
     hours = max(1, min(hours, 168))
     return jsonify(_collect_dashboard_data(hours=hours)), 200
+
+
+@dashboard_bp.route("/ip-analysis", methods=["GET"])
+@admin_required
+def dashboard_ip_analysis():
+    """
+    Admin-only IP analysis endpoint grouping authentication events, targeted accounts,
+    related alerts, and active automated defense blocks by source IP (Step 6.7).
+    """
+    now = datetime.now(timezone.utc)
+    _expire_stale_actions(now)
+
+    ip_filter = (request.args.get("ip") or "").strip()
+    only_blocked = (request.args.get("only_blocked") or "").strip().lower() == "true"
+    try:
+        limit = int(request.args.get("limit", 50))
+    except (TypeError, ValueError):
+        return jsonify({
+            "error": "Bad Request",
+            "message": "Query parameter 'limit' must be a valid integer.",
+        }), 400
+    limit = max(1, min(limit, 200))
+
+    event_query = db.session.query(
+        SecurityEvent.source_ip,
+        SecurityEvent.event_type,
+        SecurityEvent.user_id,
+        SecurityEvent.attempted_identifier,
+        SecurityEvent.timestamp,
+    ).filter(SecurityEvent.source_ip.isnot(None))
+    if ip_filter:
+        event_query = event_query.filter(SecurityEvent.source_ip.contains(ip_filter))
+
+    ip_map: Dict[str, Dict[str, Any]] = {}
+    ip_targets: Dict[str, set[str]] = defaultdict(set)
+
+    for source_ip, event_type, user_id, attempted_id, ts in event_query.all():
+        if not source_ip:
+            continue
+        ts_utc = _as_utc(ts)
+        entry = ip_map.setdefault(
+            source_ip,
+            {
+                "source_ip": source_ip,
+                "failed_attempts": 0,
+                "successful_logins": 0,
+                "total_events": 0,
+                "most_recent_activity": None,
+                "related_alerts": [],
+            },
+        )
+        entry["total_events"] += 1
+        if event_type == EVENT_LOGIN_FAILURE:
+            entry["failed_attempts"] += 1
+        elif event_type == EVENT_LOGIN_SUCCESS:
+            entry["successful_logins"] += 1
+
+        if event_type == EVENT_LOGIN_FAILURE:
+            if user_id is not None:
+                ip_targets[source_ip].add(f"user:{user_id}")
+            elif attempted_id:
+                ip_targets[source_ip].add(f"ident:{attempted_id[:12]}")
+
+        if ts_utc and (
+            entry["most_recent_activity"] is None or ts_utc > entry["most_recent_activity"]
+        ):
+            entry["most_recent_activity"] = ts_utc
+
+    alert_query = SecurityAlert.query.filter(SecurityAlert.source_ip.isnot(None))
+    if ip_filter:
+        alert_query = alert_query.filter(SecurityAlert.source_ip.contains(ip_filter))
+    alerts = alert_query.order_by(SecurityAlert.last_seen.desc(), SecurityAlert.id.desc()).all()
+
+    for alert in alerts:
+        source_ip = alert.source_ip
+        if not source_ip:
+            continue
+        ts_utc = _as_utc(alert.last_seen or alert.created_at)
+        entry = ip_map.setdefault(
+            source_ip,
+            {
+                "source_ip": source_ip,
+                "failed_attempts": 0,
+                "successful_logins": 0,
+                "total_events": 0,
+                "most_recent_activity": None,
+                "related_alerts": [],
+            },
+        )
+        if alert.target_user_id is not None:
+            ip_targets[source_ip].add(f"user:{alert.target_user_id}")
+        if ts_utc and (
+            entry["most_recent_activity"] is None or ts_utc > entry["most_recent_activity"]
+        ):
+            entry["most_recent_activity"] = ts_utc
+        entry["related_alerts"].append({
+            "id": alert.id,
+            "alert_type": alert.alert_type,
+            "severity": alert.severity,
+            "status": alert.status,
+            "risk_score": alert.risk_score,
+            "description": alert.description,
+            "last_seen": alert.last_seen.isoformat() if alert.last_seen else None,
+        })
+
+    action_query = DefenseAction.query.filter(
+        DefenseAction.status == DEFENSE_STATUS_ACTIVE,
+        DefenseAction.source_ip.isnot(None),
+    )
+    if ip_filter:
+        action_query = action_query.filter(DefenseAction.source_ip.contains(ip_filter))
+
+    active_blocks: Dict[str, Dict[str, Any]] = {}
+    throttled_ips: set[str] = set()
+    for action in action_query.order_by(DefenseAction.created_at.desc()).all():
+        if action.expires_at is not None and _as_utc(action.expires_at) <= now:
+            continue
+        if action.action_type == ACTION_TEMP_IP_BLOCK and action.source_ip:
+            if action.source_ip not in active_blocks:
+                active_blocks[action.source_ip] = {
+                    "id": action.id,
+                    "action_type": action.action_type,
+                    "risk_score": action.risk_score,
+                    "reason": action.reason,
+                    "created_at": action.created_at.isoformat() if action.created_at else None,
+                    "expires_at": action.expires_at.isoformat() if action.expires_at else None,
+                }
+        elif action.action_type == ACTION_TIGHTEN_RATE_LIMIT and action.source_ip:
+            throttled_ips.add(action.source_ip)
+
+    results: List[Dict[str, Any]] = []
+    for source_ip, entry in ip_map.items():
+        is_blocked = source_ip in active_blocks
+        if only_blocked and not is_blocked:
+            continue
+        shared_flag, shared_reason = is_protected_or_shared_ip(source_ip)
+        results.append({
+            "source_ip": source_ip,
+            "failed_attempts": entry["failed_attempts"],
+            "successful_logins": entry["successful_logins"],
+            "total_events": entry["total_events"],
+            "targeted_accounts": len(ip_targets.get(source_ip, set())),
+            "most_recent_activity": (
+                entry["most_recent_activity"].isoformat()
+                if entry["most_recent_activity"]
+                else None
+            ),
+            "related_alerts": entry["related_alerts"],
+            "related_alerts_count": len(entry["related_alerts"]),
+            "is_blocked": is_blocked,
+            "is_throttled": source_ip in throttled_ips,
+            "active_block_action": active_blocks.get(source_ip),
+            "is_shared_or_allowlisted": shared_flag,
+            "shared_reason": shared_reason if shared_flag else None,
+        })
+
+    results.sort(
+        key=lambda item: (
+            int(item["is_blocked"]),
+            item["failed_attempts"],
+            item["related_alerts_count"],
+            item["total_events"],
+        ),
+        reverse=True,
+    )
+
+    total = len(results)
+    return jsonify({
+        "status": "ok",
+        "ips": results[:limit],
+        "total": total,
+        "generated_at": now.isoformat(),
+    }), 200
