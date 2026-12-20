@@ -14,6 +14,7 @@ import { StatCard } from '../components/cards/StatCard'
 import { PageShell } from '../components/layout/PageShell'
 import { DataTable, type TableColumn } from '../components/tables/DataTable'
 import { useAuth } from '../hooks/useAuth'
+import { useSecuritySocket } from '../hooks/useSecuritySocket'
 import { alertsApi, extractApiError } from '../services/api'
 import type { AlertStatus, SecurityAlert } from '../types'
 
@@ -102,6 +103,43 @@ export function Alerts() {
       setLoading(false)
     }
   }, [severityFilter, alertTypeFilter, statusFilter, dateFrom, dateTo])
+
+  const handleLiveAlert = useCallback(
+    (incoming: SecurityAlert) => {
+      if (severityFilter && incoming.severity !== severityFilter) {
+        return
+      }
+      if (alertTypeFilter && incoming.alert_type !== alertTypeFilter) {
+        return
+      }
+      if (statusFilter && incoming.status !== statusFilter) {
+        return
+      }
+      setAlerts((prev) => {
+        const exists = prev.some((item) => item.id === incoming.id)
+        if (exists) {
+          return prev.map((item) =>
+            item.id === incoming.id
+              ? { ...incoming, target_username: item.target_username ?? incoming.target_username }
+              : item,
+          )
+        }
+        setTotal((t) => t + 1)
+        return [incoming, ...prev]
+      })
+    },
+    [severityFilter, alertTypeFilter, statusFilter],
+  )
+
+  const handleReconnectSync = useCallback(() => {
+    void fetchAlerts()
+  }, [fetchAlerts])
+
+  const socketStatus = useSecuritySocket({
+    enabled: isAdmin,
+    onAlert: handleLiveAlert,
+    onReconnectSync: handleReconnectSync,
+  })
 
   useEffect(() => {
     if (!isAdmin) {
@@ -337,7 +375,7 @@ export function Alerts() {
     <PageShell
       title="Security Alerts"
       description="Inspect detected brute-force, password-spray, credential-stuffing, and behavioral alerts with full evidence."
-      badge="Step 6.6"
+      badge={socketStatus === 'connected' ? 'Live SocketIO' : 'Step 6.6'}
       actions={
         <button
           type="button"

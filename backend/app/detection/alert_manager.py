@@ -156,7 +156,14 @@ def process_findings(
                     ordered_alerts.append(alert)
 
             db.session.commit()
-            return [a.to_dict() for a in ordered_alerts]
+            serialized = [a.to_dict() for a in ordered_alerts]
+            try:
+                from app.realtime import emit_security_alert
+                for alert_item in serialized:
+                    emit_security_alert(alert_item)
+            except Exception:
+                pass
+            return serialized
         except SQLAlchemyError as exc:
             db.session.rollback()
             logger.warning("Failed to persist alerts to DB, falling back to memory buffer: %s", exc)
@@ -347,7 +354,13 @@ def update_alert_status(
                 row.resolved_at = None
 
             db.session.commit()
-            return row.to_dict(), old_status
+            updated_dict = row.to_dict()
+            try:
+                from app.realtime import emit_security_alert
+                emit_security_alert(updated_dict)
+            except Exception:
+                pass
+            return updated_dict, old_status
         except SQLAlchemyError as exc:
             db.session.rollback()
             logger.warning("Failed to update alert status in DB, falling back to memory buffer: %s", exc)

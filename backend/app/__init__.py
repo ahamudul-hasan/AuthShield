@@ -1,7 +1,7 @@
 import os
 from flask import Flask, jsonify, request
 from app.config import config_by_name
-from app.extensions import db, migrate, cors, limiter
+from app.extensions import db, migrate, cors, limiter, socketio
 from app.errors import register_error_handlers
 from app.auth.routes import auth_bp
 from app.alerts.routes import alerts_bp
@@ -25,6 +25,11 @@ def create_app(config_name=None):
     migrate.init_app(app, db)
     cors.init_app(app, supports_credentials=True)
     limiter.init_app(app)
+    socketio.init_app(app, async_mode="threading", cors_allowed_origins="*")
+
+    # Register Socket.IO event handlers
+    from app.realtime import register_socket_handlers
+    register_socket_handlers(socketio)
 
     # Import models for SQLAlchemy and Alembic migrations
     from app import models  # noqa: F401

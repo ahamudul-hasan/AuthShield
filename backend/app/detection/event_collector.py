@@ -283,6 +283,13 @@ def record_security_event(
 
     logger.info("SECURITY_EVENT %s", json.dumps(event_payload))
 
+    if has_app_context():
+        try:
+            from app.realtime import emit_security_event
+            emit_security_event(event_payload)
+        except Exception:
+            pass
+
     # Step 4.1: Trigger targeted threat detection after storing trigger events
     if has_app_context() and current_app.config.get("DETECTOR_REALTIME_ENABLED", True):
         try:

@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_cors import CORS
 from flask_limiter import Limiter
+from flask_socketio import SocketIO
 
 
 def _default_rate_limit_key() -> str:
@@ -18,3 +19,4 @@ limiter = Limiter(
     key_func=_default_rate_limit_key,
     default_limits=["200 per day", "50 per hour"],
 )
+socketio = SocketIO(cors_allowed_origins="*")

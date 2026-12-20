@@ -15,6 +15,7 @@ import { StatCard } from '../components/cards/StatCard'
 import { PageShell } from '../components/layout/PageShell'
 import { DataTable, type TableColumn } from '../components/tables/DataTable'
 import { useAuth } from '../hooks/useAuth'
+import { useSecuritySocket } from '../hooks/useSecuritySocket'
 import { adminApi, extractApiError } from '../services/api'
 import type { SecurityEvent } from '../types'
 
@@ -121,6 +122,47 @@ export function LiveMonitoring() {
     [eventTypeFilter, outcomeFilter, appliedIpFilter],
   )
 
+  const handleLiveEvent = useCallback(
+    (incoming: SecurityEvent) => {
+      if (eventTypeFilter && incoming.event_type !== eventTypeFilter) {
+        return
+      }
+      if (appliedIpFilter && incoming.source_ip !== appliedIpFilter) {
+        return
+      }
+      if (outcomeFilter === 'failure' && incoming.success !== false) {
+        return
+      }
+      if (outcomeFilter === 'success' && incoming.success !== true) {
+        return
+      }
+
+      setEvents((prev) => {
+        if (incoming.id != null && prev.some((item) => item.id === incoming.id)) {
+          return prev
+        }
+        return [incoming, ...prev].slice(0, 50)
+      })
+      if (incoming.id != null) {
+        seenIdsRef.current?.add(incoming.id)
+        setNewEventIds((prev) => new Set(prev).add(incoming.id))
+      }
+      setTotal((prev) => prev + 1)
+      setLastPolledAt(incoming.timestamp ?? new Date().toISOString())
+    },
+    [eventTypeFilter, appliedIpFilter, outcomeFilter],
+  )
+
+  const handleReconnectSync = useCallback(() => {
+    void fetchEvents(false)
+  }, [fetchEvents])
+
+  const socketStatus = useSecuritySocket({
+    enabled: isAdmin && pollingEnabled,
+    onEvent: handleLiveEvent,
+    onReconnectSync: handleReconnectSync,
+  })
+
   useEffect(() => {
     if (!isAdmin) {
       return
@@ -140,15 +182,17 @@ export function LiveMonitoring() {
       }
     }
 
+    // Keep REST polling active as fallback (and slower periodic sync when WebSocket is connected)
+    const effectiveInterval = socketStatus === 'connected' ? Math.max(pollIntervalMs, 15000) : pollIntervalMs
     const timer = window.setInterval(() => {
       void pollOnce()
-    }, pollIntervalMs)
+    }, effectiveInterval)
 
     return () => {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [isAdmin, pollingEnabled, pollIntervalMs, fetchEvents])
+  }, [isAdmin, pollingEnabled, pollIntervalMs, socketStatus, fetchEvents])
 
   if (authLoading) {
     return (
@@ -303,10 +347,22 @@ export function LiveMonitoring() {
       title="Live Monitoring"
       description={
         lastPolledAt
-          ? `REST polling active (${pollingEnabled ? `every ${pollIntervalMs / 1000}s` : 'paused'}) • Last polled ${formatTimestamp(lastPolledAt)}`
-          : 'Streaming recent authentication and defense events via /api/events...'
+          ? `${
+              !pollingEnabled
+                ? 'Live updates paused'
+                : socketStatus === 'connected'
+                  ? 'WebSocket connected (live push + REST fallback)'
+                  : `REST polling fallback (${pollIntervalMs / 1000}s)`
+            } • Last update ${formatTimestamp(lastPolledAt)}`
+          : 'Connecting to live security event stream...'
       }
-      badge={pollingEnabled ? 'Polling Live' : 'Paused'}
+      badge={
+        !pollingEnabled
+          ? 'Paused'
+          : socketStatus === 'connected'
+            ? 'WebSocket Live'
+            : 'REST Fallback'
+      }
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button
