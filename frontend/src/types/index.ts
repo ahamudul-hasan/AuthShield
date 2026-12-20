@@ -19,8 +19,12 @@ export interface User {
   mfa_enabled: boolean
   created_at?: string
   last_login_at?: string | null
+  password_algorithm?: string
   failed_attempts?: number
   lockout_until?: string | null
+  is_locked?: boolean
+  active_sessions_count?: number
+  flagged_for_review?: boolean
 }
 
 export interface UserSession {

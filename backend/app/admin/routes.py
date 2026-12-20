@@ -3,10 +3,17 @@ from typing import Any, Dict, List, Optional
 from flask import Blueprint, jsonify, request, g
 from sqlalchemy import or_
 from app.extensions import db
+from app.models.defense_action import (
+    ACTION_FLAG_ACCOUNT_REVIEW,
+    DEFENSE_STATUS_ACTIVE,
+    DefenseAction,
+)
 from app.models.security_alert import SecurityAlert
+from app.models.session import UserSession
 from app.models.user import User
 from app.auth.rbac import admin_required, VALID_ROLES
 from app.auth.session_manager import revoke_all_sessions
+from app.detection.event_collector import resolve_client_ip
 from app.detection.events import (
     record_security_event,
     EVENT_ADMIN_ACTION,
@@ -28,10 +35,99 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/api")
 @admin_required
 def list_users():
     """Admin-only user-security overview listing accounts without sensitive credentials."""
+    now = datetime.now(timezone.utc)
     users = User.query.order_by(User.id.asc()).all()
+
+    active_session_counts: Dict[int, int] = {}
+    for sess in UserSession.query.filter_by(is_revoked=False).all():
+        exp = _as_utc(sess.expires_at)
+        if exp is None or exp > now:
+            active_session_counts[sess.user_id] = active_session_counts.get(sess.user_id, 0) + 1
+
+    flagged_user_ids: set[int] = set()
+    flag_rows = DefenseAction.query.filter(
+        DefenseAction.action_type == ACTION_FLAG_ACCOUNT_REVIEW,
+        DefenseAction.status == DEFENSE_STATUS_ACTIVE,
+        DefenseAction.target_user_id.isnot(None),
+    ).all()
+    for flag in flag_rows:
+        exp = _as_utc(flag.expires_at)
+        if exp is None or exp > now:
+            flagged_user_ids.add(flag.target_user_id)
+
+    serialized = []
+    for u in users:
+        item = u.to_dict(include_admin_fields=True)
+        item["active_sessions_count"] = active_session_counts.get(u.id, 0)
+        item["flagged_for_review"] = u.id in flagged_user_ids
+        serialized.append(item)
+
     return jsonify({
-        "users": [u.to_dict(include_admin_fields=True) for u in users],
-        "total": len(users),
+        "users": serialized,
+        "total": len(serialized),
+    }), 200
+
+
+@admin_bp.route("/users/<int:user_id>/unlock", methods=["POST"])
+@admin_required
+def unlock_user_account(user_id: int):
+    """Admin-only endpoint to clear temporary account lockout and failed_attempts."""
+    target = db.session.get(User, user_id)
+    if not target:
+        return jsonify({"error": "NotFound", "message": "User not found."}), 404
+
+    previous_attempts = target.failed_attempts
+    had_lockout = target.is_locked
+    target.failed_attempts = 0
+    target.lockout_until = None
+    target.updated_at = datetime.now(timezone.utc)
+    db.session.commit()
+
+    record_security_event(
+        EVENT_ADMIN_ACTION,
+        user_id=g.current_user.id,
+        username=g.current_user.username,
+        ip_address=resolve_client_ip(),
+        details={
+            "action": "account_unlocked",
+            "target_user_id": target.id,
+            "target_username": target.username,
+            "previous_failed_attempts": previous_attempts,
+            "had_active_lockout": had_lockout,
+        },
+    )
+
+    return jsonify({
+        "message": f"Account '{target.username}' unlocked.",
+        "user": target.to_dict(include_admin_fields=True),
+    }), 200
+
+
+@admin_bp.route("/users/<int:user_id>/revoke-sessions", methods=["POST"])
+@admin_required
+def admin_revoke_user_sessions(user_id: int):
+    """Admin-only endpoint to revoke all active sessions for a target user."""
+    target = db.session.get(User, user_id)
+    if not target:
+        return jsonify({"error": "NotFound", "message": "User not found."}), 404
+
+    revoked_count = revoke_all_sessions(target.id)
+    record_security_event(
+        EVENT_ADMIN_ACTION,
+        user_id=g.current_user.id,
+        username=g.current_user.username,
+        ip_address=resolve_client_ip(),
+        details={
+            "action": "admin_sessions_revoked",
+            "target_user_id": target.id,
+            "target_username": target.username,
+            "revoked_count": revoked_count,
+        },
+    )
+
+    return jsonify({
+        "message": f"Revoked {revoked_count} active session(s) for '{target.username}'.",
+        "revoked_count": revoked_count,
     }), 200
 
 

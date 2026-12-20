@@ -138,9 +138,13 @@ export const alertsApi = {
 export const adminApi = {
   listUsers: () => api.get<{ users: User[]; total: number }>('/users'),
   updateUserRole: (userId: number, role: string) =>
-    api.patch(`/users/${userId}/role`, { role }),
+    api.patch<{ message: string; user: User }>(`/users/${userId}/role`, { role }),
   updateUserStatus: (userId: number, is_active: boolean) =>
-    api.patch(`/users/${userId}/status`, { is_active }),
+    api.patch<{ message: string; user: User }>(`/users/${userId}/status`, { is_active }),
+  unlockUser: (userId: number) =>
+    api.post<{ message: string; user: User }>(`/users/${userId}/unlock`),
+  revokeUserSessions: (userId: number) =>
+    api.post<{ message: string; revoked_count: number }>(`/users/${userId}/revoke-sessions`),
   listEvents: (params?: {
     event_type?: string
     user_id?: number
