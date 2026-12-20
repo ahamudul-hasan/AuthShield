@@ -18,6 +18,7 @@ def query_events(
     success: Optional[bool] = None,
     since: Optional[datetime] = None,
     until: Optional[datetime] = None,
+    search: Optional[str] = None,
     limit: int = 100,
     offset: int = 0,
 ) -> Tuple[List[SecurityEvent], int]:
@@ -25,6 +26,9 @@ def query_events(
     Query persisted security events with optional filtering and pagination.
     Returns (events_list, total_matching_count).
     """
+    from sqlalchemy import or_
+    from app.models.user import User
+
     query = SecurityEvent.query
 
     if event_type:
@@ -39,6 +43,15 @@ def query_events(
         query = query.filter(SecurityEvent.timestamp >= since)
     if until is not None:
         query = query.filter(SecurityEvent.timestamp <= until)
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.outerjoin(User, SecurityEvent.user_id == User.id).filter(
+            or_(
+                SecurityEvent.event_type.ilike(term),
+                SecurityEvent.source_ip.ilike(term),
+                User.username.ilike(term),
+            )
+        )
 
     total = query.count()
     bounded_limit = max(1, min(limit, 500))

@@ -310,6 +310,42 @@ export interface IpAnalysisResponse {
   generated_at: string
 }
 
+export interface AnalyticsSummary {
+  total_events: number
+  successful_logins: number
+  failed_logins: number
+  failure_rate_pct: number
+  total_alerts: number
+  resolved_alerts: number
+  avg_alert_response_minutes: number | null
+}
+
+export interface AlertTypeCount {
+  alert_type: string
+  count: number
+  open_count: number
+}
+
+export interface AlertResponseMetric {
+  alert_type: string
+  count: number
+  avg_response_minutes: number
+  min_response_minutes: number
+  max_response_minutes: number
+}
+
+export interface DashboardAnalytics {
+  status: string
+  window_hours: number
+  generated_at: string
+  summary: AnalyticsSummary
+  auth_timeline: AuthTimelinePoint[]
+  alert_severity_breakdown: AlertSeverityCount[]
+  alert_type_breakdown: AlertTypeCount[]
+  top_targeted_accounts: TargetedAccountRow[]
+  alert_response_breakdown: AlertResponseMetric[]
+}
+
 export interface NavItem {
   label: string
   path: string

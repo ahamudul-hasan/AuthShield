@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from flask import Blueprint, jsonify, request, g
 from sqlalchemy import or_
@@ -315,6 +315,20 @@ def _serialize_enriched_events(events: list) -> List[Dict[str, Any]]:
     return enriched
 
 
+def _parse_event_date(raw_value: Optional[str], end_of_day: bool = False) -> Optional[datetime]:
+    if not raw_value or not raw_value.strip():
+        return None
+    text = raw_value.strip()
+    if len(text) == 10 and text[4] == "-" and text[7] == "-":
+        parsed_date = datetime.strptime(text, "%Y-%m-%d").date()
+        bound = time.max if end_of_day else time.min
+        return datetime.combine(parsed_date, bound, tzinfo=timezone.utc)
+    dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 @admin_bp.route("/events", methods=["GET"])
 @admin_required
 def list_security_events():
@@ -322,6 +336,7 @@ def list_security_events():
     event_type = request.args.get("event_type") or None
     user_id = request.args.get("user_id", type=int)
     source_ip = request.args.get("source_ip") or None
+    search = request.args.get("search") or None
     raw_success = request.args.get("success")
     success_filter: Optional[bool] = None
     if raw_success is not None and raw_success != "":
@@ -329,6 +344,15 @@ def list_security_events():
             success_filter = True
         elif raw_success.lower() == "false":
             success_filter = False
+    try:
+        since = _parse_event_date(request.args.get("date_from"), end_of_day=False)
+        until = _parse_event_date(request.args.get("date_to"), end_of_day=True)
+    except ValueError:
+        return jsonify({
+            "error": "Bad Request",
+            "message": "date_from and date_to must be valid ISO dates (YYYY-MM-DD).",
+        }), 400
+
     limit = request.args.get("limit", 100, type=int)
     offset = request.args.get("offset", 0, type=int)
 
@@ -337,6 +361,9 @@ def list_security_events():
         user_id=user_id,
         source_ip=source_ip,
         success=success_filter,
+        since=since,
+        until=until,
+        search=search,
         limit=limit,
         offset=offset,
     )

@@ -2,6 +2,7 @@ import axios from 'axios'
 import type {
   AlertSeverity,
   AlertStatus,
+  DashboardAnalytics,
   DashboardOverview,
   DashboardStats,
   DefenseAction,
@@ -117,6 +118,8 @@ export const dashboardApi = {
     api.get<DashboardOverview>('/dashboard/overview', { params: { hours } }),
   getIpAnalysis: (params?: { ip?: string; only_blocked?: boolean; limit?: number }) =>
     api.get<IpAnalysisResponse>('/dashboard/ip-analysis', { params }),
+  getAnalytics: (hours = 168) =>
+    api.get<DashboardAnalytics>('/dashboard/analytics', { params: { hours } }),
 }
 
 export const alertsApi = {
@@ -150,6 +153,9 @@ export const adminApi = {
     user_id?: number
     source_ip?: string
     success?: boolean
+    search?: string
+    date_from?: string
+    date_to?: string
     limit?: number
     offset?: number
   }) =>

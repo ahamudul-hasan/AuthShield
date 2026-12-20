@@ -428,6 +428,211 @@ def dashboard_overview():
     return jsonify(_collect_dashboard_data(hours=hours)), 200
 
 
+@dashboard_bp.route("/analytics", methods=["GET"])
+@admin_required
+def dashboard_analytics():
+    """
+    Admin-only historical security analytics endpoint (Step 6.9).
+    Computes failure trends, success vs. failure totals, severity/type breakdowns,
+    top targeted accounts, and alert resolution response times directly from DB.
+    """
+    raw_hours = request.args.get("hours", "168")
+    try:
+        hours = int(raw_hours)
+    except (TypeError, ValueError):
+        return jsonify({
+            "error": "Bad Request",
+            "message": "Query parameter 'hours' must be a valid integer.",
+        }), 400
+    hours = max(1, min(hours, 720))
+
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=hours)
+
+    window_events = (
+        db.session.query(
+            SecurityEvent.event_type,
+            SecurityEvent.user_id,
+            SecurityEvent.attempted_identifier,
+            SecurityEvent.timestamp,
+        )
+        .filter(SecurityEvent.timestamp >= cutoff)
+        .all()
+    )
+
+    total_events = len(window_events)
+    successful_logins = 0
+    failed_logins = 0
+    account_failures: Dict[str, Dict[str, Any]] = {}
+    referenced_user_ids: set[int] = set()
+
+    for event_type, user_id, attempted_id, ts in window_events:
+        ts_utc = _as_utc(ts)
+        if event_type == EVENT_LOGIN_SUCCESS:
+            successful_logins += 1
+        elif event_type == EVENT_LOGIN_FAILURE:
+            failed_logins += 1
+            if user_id is not None:
+                referenced_user_ids.add(user_id)
+                acc_key = f"user:{user_id}"
+            elif attempted_id:
+                acc_key = f"ident:{attempted_id[:12]}"
+            else:
+                acc_key = "unknown"
+
+            if acc_key != "unknown":
+                entry = account_failures.setdefault(
+                    acc_key,
+                    {
+                        "user_id": user_id,
+                        "attempted_prefix": attempted_id[:12] if user_id is None and attempted_id else None,
+                        "failed_attempts": 0,
+                        "alert_count": 0,
+                        "last_attempt": None,
+                    },
+                )
+                entry["failed_attempts"] += 1
+                if ts_utc and (entry["last_attempt"] is None or ts_utc > entry["last_attempt"]):
+                    entry["last_attempt"] = ts_utc
+
+    window_alerts = (
+        SecurityAlert.query.filter(SecurityAlert.created_at >= cutoff)
+        .order_by(SecurityAlert.created_at.desc())
+        .all()
+    )
+
+    severity_totals = {sev: 0 for sev in _SEVERITY_ORDER}
+    severity_open = {sev: 0 for sev in _SEVERITY_ORDER}
+    type_counts: Dict[str, Dict[str, int]] = {}
+    response_times_all: List[float] = []
+    response_times_by_type: Dict[str, List[float]] = defaultdict(list)
+
+    for alert in window_alerts:
+        sev_key = (alert.severity or "LOW").upper()
+        is_open = alert.status in (ALERT_STATUS_OPEN, ALERT_STATUS_INVESTIGATING)
+        if sev_key in severity_totals:
+            severity_totals[sev_key] += 1
+            if is_open:
+                severity_open[sev_key] += 1
+
+        t_entry = type_counts.setdefault(alert.alert_type, {"count": 0, "open_count": 0})
+        t_entry["count"] += 1
+        if is_open:
+            t_entry["open_count"] += 1
+
+        if alert.target_user_id is not None:
+            referenced_user_ids.add(alert.target_user_id)
+            acc_key = f"user:{alert.target_user_id}"
+            acc_entry = account_failures.setdefault(
+                acc_key,
+                {
+                    "user_id": alert.target_user_id,
+                    "attempted_prefix": None,
+                    "failed_attempts": 0,
+                    "alert_count": 0,
+                    "last_attempt": None,
+                },
+            )
+            acc_entry["alert_count"] += 1
+            ts_utc = _as_utc(alert.last_seen or alert.created_at)
+            if ts_utc and (acc_entry["last_attempt"] is None or ts_utc > acc_entry["last_attempt"]):
+                acc_entry["last_attempt"] = ts_utc
+
+        if alert.resolved_at is not None and alert.created_at is not None:
+            created_utc = _as_utc(alert.created_at)
+            resolved_utc = _as_utc(alert.resolved_at)
+            if created_utc and resolved_utc and resolved_utc >= created_utc:
+                minutes = round((resolved_utc - created_utc).total_seconds() / 60.0, 2)
+                response_times_all.append(minutes)
+                response_times_by_type[alert.alert_type].append(minutes)
+
+    username_map = _get_username_map(referenced_user_ids)
+
+    total_auth = successful_logins + failed_logins
+    failure_rate_pct = round((failed_logins / total_auth) * 100, 1) if total_auth > 0 else 0.0
+    avg_response_minutes = (
+        round(sum(response_times_all) / len(response_times_all), 2)
+        if response_times_all
+        else None
+    )
+
+    alert_severity_breakdown = [
+        {
+            "severity": sev,
+            "count": severity_totals[sev],
+            "open_count": severity_open[sev],
+        }
+        for sev in _SEVERITY_ORDER
+    ]
+
+    alert_type_breakdown = sorted(
+        (
+            {
+                "alert_type": alert_type,
+                "count": counts["count"],
+                "open_count": counts["open_count"],
+            }
+            for alert_type, counts in type_counts.items()
+        ),
+        key=lambda item: item["count"],
+        reverse=True,
+    )
+
+    top_targeted_accounts = sorted(
+        (
+            {
+                "account": (
+                    username_map.get(entry["user_id"], f"user#{entry['user_id']}")
+                    if entry["user_id"] is not None
+                    else f"unknown:{entry['attempted_prefix']}"
+                ),
+                "user_id": entry["user_id"],
+                "failed_attempts": entry["failed_attempts"],
+                "alert_count": entry["alert_count"],
+                "last_attempt": entry["last_attempt"].isoformat() if entry["last_attempt"] else None,
+            }
+            for entry in account_failures.values()
+        ),
+        key=lambda item: (item["failed_attempts"], item["alert_count"]),
+        reverse=True,
+    )[:8]
+
+    alert_response_breakdown = sorted(
+        (
+            {
+                "alert_type": alert_type,
+                "count": len(values),
+                "avg_response_minutes": round(sum(values) / len(values), 2),
+                "min_response_minutes": min(values),
+                "max_response_minutes": max(values),
+            }
+            for alert_type, values in response_times_by_type.items()
+        ),
+        key=lambda item: item["avg_response_minutes"],
+        reverse=True,
+    )
+
+    return jsonify({
+        "status": "ok",
+        "window_hours": hours,
+        "generated_at": now.isoformat(),
+        "summary": {
+            "total_events": total_events,
+            "successful_logins": successful_logins,
+            "failed_logins": failed_logins,
+            "failure_rate_pct": failure_rate_pct,
+            "total_alerts": len(window_alerts),
+            "resolved_alerts": len(response_times_all),
+            "avg_alert_response_minutes": avg_response_minutes,
+        },
+        "auth_timeline": _build_auth_timeline(now, hours),
+        "alert_severity_breakdown": alert_severity_breakdown,
+        "alert_type_breakdown": alert_type_breakdown,
+        "top_targeted_accounts": top_targeted_accounts,
+        "alert_response_breakdown": alert_response_breakdown,
+    }), 200
+
+
 @dashboard_bp.route("/ip-analysis", methods=["GET"])
 @admin_required
 def dashboard_ip_analysis():
