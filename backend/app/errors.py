@@ -1,4 +1,5 @@
 from flask import jsonify, request
+from werkzeug.exceptions import HTTPException
 from app.detection.event_collector import resolve_client_ip
 from app.detection.events import record_security_event, EVENT_RATE_LIMITED
 
@@ -65,4 +66,16 @@ def register_error_handlers(app):
         return jsonify({
             "error": "Internal Server Error",
             "message": "An unexpected server error occurred."
+        }), 500
+
+    @app.errorhandler(Exception)
+    def unhandled_exception(error):
+        if isinstance(error, HTTPException):
+            return jsonify({
+                "error": error.name,
+                "message": error.description or "Request error.",
+            }), error.code or 500
+        return jsonify({
+            "error": "Internal Server Error",
+            "message": "An unexpected server error occurred.",
         }), 500

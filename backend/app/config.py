@@ -28,6 +28,17 @@ class Config:
     RATELIMIT_PASSWORD_RESET_REQUEST_ACCOUNT = os.environ.get("RATELIMIT_PASSWORD_RESET_REQUEST_ACCOUNT", "3 per minute")
     RATELIMIT_PASSWORD_RESET_CONFIRM_IP = os.environ.get("RATELIMIT_PASSWORD_RESET_CONFIRM_IP", "5 per minute")
 
+    # CORS & Transport Security (Step 7.3)
+    CORS_ORIGINS = [
+        o.strip()
+        for o in os.environ.get(
+            "CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        ).split(",")
+        if o.strip()
+    ]
+    ENFORCE_HTTPS = os.environ.get("ENFORCE_HTTPS", "False").lower() == "true"
+
     # Session security
     SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "authshield_session")
     SESSION_COOKIE_HTTPONLY = True
@@ -171,6 +182,9 @@ class ProductionConfig(Config):
     DEBUG = False
     FLASK_DEBUG = False
     SESSION_COOKIE_SECURE = True
+    WTF_CSRF_ENABLED = True
+    ENFORCE_HTTPS = os.environ.get("ENFORCE_HTTPS", "True").lower() == "true"
+    PREFERRED_URL_SCHEME = "https"
 
 
 config_by_name = {

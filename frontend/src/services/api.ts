@@ -28,6 +28,56 @@ export const api = axios.create({
   },
 })
 
+let cachedCsrfToken: string | null = null
+
+export function resetCsrfTokenCache() {
+  cachedCsrfToken = null
+}
+
+const STATE_CHANGING_METHODS = new Set(['post', 'put', 'patch', 'delete'])
+
+api.interceptors.request.use(async (config) => {
+  const method = (config.method ?? 'get').toLowerCase()
+  const url = config.url ?? ''
+  if (STATE_CHANGING_METHODS.has(method) && !url.includes('/auth/csrf')) {
+    if (!cachedCsrfToken) {
+      try {
+        const res = await axios.get<{ csrf_token: string }>('/api/auth/csrf', {
+          withCredentials: true,
+        })
+        cachedCsrfToken = res.data.csrf_token
+      } catch {
+        // Proceed without cached token; backend decides whether CSRF is enforced
+      }
+    }
+    if (cachedCsrfToken) {
+      config.headers.set('X-CSRF-Token', cachedCsrfToken)
+    }
+  }
+  return config
+})
+
+api.interceptors.response.use(
+  (response) => {
+    const url = response.config.url ?? ''
+    if (
+      url.includes('/auth/login') ||
+      url.includes('/auth/verify-mfa') ||
+      url.includes('/auth/recovery') ||
+      url.includes('/auth/logout')
+    ) {
+      cachedCsrfToken = null
+    }
+    return response
+  },
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 403) {
+      cachedCsrfToken = null
+    }
+    return Promise.reject(error)
+  },
+)
+
 export interface ApiErrorInfo {
   message: string
   errors: string[]
