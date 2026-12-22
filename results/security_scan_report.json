@@ -1,0 +1,63 @@
+{
+  "scanned_at": "2026-12-22T18:54:47.445213+00:00",
+  "backend": "http://127.0.0.1:5000",
+  "frontend": "http://127.0.0.1:5173",
+  "findings": [
+    {
+      "id": "SEC-01",
+      "category": "Security Headers & CSP",
+      "status": "PASS",
+      "risk": "Low",
+      "detail": "HTTP 200; all required headers present"
+    },
+    {
+      "id": "SEC-02",
+      "category": "Sensitive Auth Cache-Control",
+      "status": "PASS",
+      "risk": "Informational",
+      "detail": "Cache-Control='no-store' on /api/auth/status"
+    },
+    {
+      "id": "SEC-03",
+      "category": "CORS Origin Policy",
+      "status": "PASS",
+      "risk": "Informational",
+      "detail": "Access-Control-Allow-Origin='' for untrusted origin"
+    },
+    {
+      "id": "SEC-04",
+      "category": "Broken Access Control (Admin Endpoints)",
+      "status": "PASS",
+      "risk": "Informational",
+      "detail": "All 7 admin endpoints return 401 unauthenticated"
+    },
+    {
+      "id": "SEC-05",
+      "category": "SQL Injection / Auth Bypass Probe",
+      "status": "PASS",
+      "risk": "Informational",
+      "detail": "All SQLi login probes rejected cleanly without DB error leakage"
+    },
+    {
+      "id": "SEC-06",
+      "category": "Stack Trace / Debug Info Disclosure",
+      "status": "PASS",
+      "risk": "Informational",
+      "detail": "HTTP 200; JSON error/validation responses contain no stack traces"
+    },
+    {
+      "id": "SEC-07",
+      "category": "Sensitive Dotfile / Secret Exposure",
+      "status": "PASS",
+      "risk": "Informational",
+      "detail": "No .env or .git metadata exposed via HTTP"
+    },
+    {
+      "id": "SEC-08",
+      "category": "HTTPS / HSTS & Secure Cookie Flag (Local Dev HTTP)",
+      "status": "WARN",
+      "risk": "Low",
+      "detail": "Local dev server runs over HTTP (ENFORCE_HTTPS=False, SESSION_COOKIE_SECURE=False); ProductionConfig enforces Secure cookies, HTTPS, and HSTS."
+    }
+  ]
+}
