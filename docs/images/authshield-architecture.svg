@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="100%" role="img" aria-label="AuthShield Full-Stack Platform Architecture">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090F1D"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="frontendBox" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="backendBox" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="engineBox" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#6D28D9" stop-opacity="0.07"/>
+    </linearGradient>
+    <linearGradient id="dataBox" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="420" rx="18" fill="url(#archBg)" stroke="#1E293B" stroke-width="1.5"/>
+  <text x="560" y="36" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="2.2">AUTHSHIELD • END-TO-END PLATFORM ARCHITECTURE</text>
+
+  <!-- Users / Actors -->
+  <rect x="30" y="76" width="150" height="114" rx="12" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+  <text x="105" y="106" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" font-weight="700">Users &amp; Admins</text>
+  <text x="105" y="130" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Browser Sessions</text>
+  <text x="105" y="150" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Authenticator App</text>
+  <text x="105" y="170" text-anchor="middle" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="11">HTTPS / TOTP</text>
+
+  <rect x="30" y="226" width="150" height="114" rx="12" fill="#1F1218" stroke="#F43F5E" stroke-opacity="0.45" stroke-width="1.2"/>
+  <text x="105" y="256" text-anchor="middle" fill="#FDA4AF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" font-weight="700">Simulated Threats</text>
+  <text x="105" y="280" text-anchor="middle" fill="#FECDD3" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Online Brute Force</text>
+  <text x="105" y="300" text-anchor="middle" fill="#FECDD3" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Stuffing &amp; Spraying</text>
+  <text x="105" y="320" text-anchor="middle" fill="#FB7185" font-family="Segoe UI, Arial, sans-serif" font-size="11">Authorized Lab Only</text>
+
+  <!-- Frontend -->
+  <rect x="234" y="68" width="218" height="280" rx="14" fill="url(#frontendBox)" stroke="#22D3EE" stroke-opacity="0.5" stroke-width="1.3"/>
+  <text x="343" y="98" text-anchor="middle" fill="#22D3EE" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">WEB INTERFACE</text>
+  <text x="343" y="120" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15.5" font-weight="700">React + TypeScript</text>
+  <text x="343" y="139" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Tailwind CSS • Recharts • Socket.IO</text>
+  <line x1="256" y1="154" x2="430" y2="154" stroke="#22D3EE" stroke-opacity="0.22"/>
+  <text x="256" y="180" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Security Overview &amp; KPIs</text>
+  <text x="256" y="204" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Live Event Monitoring</text>
+  <text x="256" y="228" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Threat Alerts &amp; Evidence</text>
+  <text x="256" y="252" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• IP Analysis &amp; User Security</text>
+  <text x="256" y="276" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Analytics &amp; Audit Logs</text>
+  <text x="256" y="300" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• MFA Setup &amp; Session Portal</text>
+  <text x="343" y="330" text-anchor="middle" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="11">REST + WebSocket Push + CSRF</text>
+
+  <!-- Backend API -->
+  <rect x="506" y="68" width="234" height="280" rx="14" fill="url(#backendBox)" stroke="#10B981" stroke-opacity="0.5" stroke-width="1.3"/>
+  <text x="623" y="98" text-anchor="middle" fill="#34D399" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">APPLICATION LAYER</text>
+  <text x="623" y="120" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15.5" font-weight="700">Flask + Socket.IO</text>
+  <text x="623" y="139" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Hardened API &amp; Real-Time Hub</text>
+  <line x1="528" y1="154" x2="718" y2="154" stroke="#10B981" stroke-opacity="0.22"/>
+  <text x="528" y="180" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Argon2id + bcrypt Migration</text>
+  <text x="528" y="204" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Encrypted TOTP &amp; Recovery</text>
+  <text x="528" y="228" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Hashed Sessions &amp; Lockout</text>
+  <text x="528" y="252" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Role-Based Access Control</text>
+  <text x="528" y="276" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Dynamic Rate Limiting</text>
+  <text x="528" y="300" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• CSP, HSTS, CSRF &amp; Safe Errors</text>
+  <text x="623" y="330" text-anchor="middle" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="11">Authenticated Admin Rooms</text>
+
+  <!-- Detection Engine -->
+  <rect x="794" y="68" width="296" height="132" rx="14" fill="url(#engineBox)" stroke="#A78BFA" stroke-opacity="0.5" stroke-width="1.3"/>
+  <text x="942" y="96" text-anchor="middle" fill="#C4B5FD" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1">THREAT &amp; RESPONSE ENGINE</text>
+  <text x="816" y="124" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Event Collector &amp; HMAC-SHA256 Redaction</text>
+  <text x="816" y="148" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Real-Time Rules + Periodic Window Sweeps</text>
+  <text x="816" y="172" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Risk Scoring (0–100), Dedup &amp; Auto-Response</text>
+
+  <!-- Storage & Perimeter -->
+  <rect x="794" y="216" width="296" height="132" rx="14" fill="url(#dataBox)" stroke="#F59E0B" stroke-opacity="0.5" stroke-width="1.3"/>
+  <text x="942" y="244" text-anchor="middle" fill="#FCD34D" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1">STORAGE &amp; NETWORK DEFENSE</text>
+  <text x="816" y="272" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Neon Cloud PostgreSQL + Alembic Migrations</text>
+  <text x="816" y="296" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Fail2Ban + iptables Kernel IP Filtering</text>
+  <text x="816" y="320" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">• Docker Compose Stack &amp; Offline DB Option</text>
+
+  <!-- Connectors -->
+  <path d="M180 133 L228 133" stroke="#22D3EE" stroke-width="2" fill="none"/>
+  <polygon points="226,127 235,133 226,139" fill="#22D3EE"/>
+
+  <path d="M180 283 L228 283" stroke="#F43F5E" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+  <polygon points="226,277 235,283 226,289" fill="#F43F5E"/>
+
+  <path d="M452 208 L500 208" stroke="#10B981" stroke-width="2" fill="none"/>
+  <polygon points="498,202 507,208 498,214" fill="#10B981"/>
+  <path d="M506 232 L458 232" stroke="#22D3EE" stroke-width="2" fill="none"/>
+  <polygon points="460,226 451,232 460,238" fill="#22D3EE"/>
+
+  <path d="M740 134 L788 134" stroke="#A78BFA" stroke-width="2" fill="none"/>
+  <polygon points="786,128 795,134 786,140" fill="#A78BFA"/>
+
+  <path d="M740 282 L788 282" stroke="#F59E0B" stroke-width="2" fill="none"/>
+  <polygon points="786,276 795,282 786,288" fill="#F59E0B"/>
+
+  <path d="M942 200 L942 212" stroke="#F59E0B" stroke-width="2" fill="none"/>
+  <polygon points="936,209 942,217 948,209" fill="#F59E0B"/>
+
+  <!-- Footer legend -->
+  <text x="560" y="388" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5">Authentication Activity  →  Telemetry  →  Detection Rule  →  Risk Score  →  Alert  →  Investigation  →  Defensive Response</text>
+</svg>

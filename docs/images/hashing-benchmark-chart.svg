@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 390" width="100%" role="img" aria-label="Cryptographic Work-Factor Benchmark Chart">
+  <defs>
+    <linearGradient id="bmBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090F1D"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="barMd5" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F43F5E"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <linearGradient id="barArgonLight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="barArgonStrong" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="barBcrypt" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="390" rx="18" fill="url(#bmBg)" stroke="#1E293B" stroke-width="1.5"/>
+  <text x="560" y="36" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="2">ESTIMATED OFFLINE CRACK TIME • FULL ROCKYOU.TXT (LOG SCALE)</text>
+  <text x="560" y="57" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5">Measured empirically on local lab hardware — slower hashing raises attacker cost by &gt; 5 orders of magnitude</text>
+
+  <!-- Subtle vertical gridlines (log10 seconds from 1s to 10^8s) -->
+  <line x1="300" y1="80" x2="300" y2="328" stroke="#1E293B" stroke-width="1"/>
+  <line x1="395" y1="80" x2="395" y2="328" stroke="#1E293B" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="490" y1="80" x2="490" y2="328" stroke="#1E293B" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="585" y1="80" x2="585" y2="328" stroke="#1E293B" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="680" y1="80" x2="680" y2="328" stroke="#1E293B" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="775" y1="80" x2="775" y2="328" stroke="#1E293B" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="870" y1="80" x2="870" y2="328" stroke="#1E293B" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="965" y1="80" x2="965" y2="328" stroke="#1E293B" stroke-dasharray="3 4" stroke-width="1"/>
+
+  <!-- Axis Labels -->
+  <text x="300" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">1 sec</text>
+  <text x="395" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">10 sec</text>
+  <text x="490" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">~2 min</text>
+  <text x="585" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">~17 min</text>
+  <text x="680" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">~3 hrs</text>
+  <text x="775" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">~1.2 days</text>
+  <text x="870" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">~11.6 days</text>
+  <text x="965" y="348" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="11">~116 days</text>
+
+  <!-- Row 1: MD5 (5.35s => log10=0.73 => w=69) -->
+  <text x="284" y="108" text-anchor="end" fill="#FDA4AF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600">MD5 (Legacy Unsalted)</text>
+  <rect x="300" y="90" width="69" height="26" rx="6" fill="url(#barMd5)"/>
+  <text x="381" y="108" fill="#FECDD3" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">5.35 seconds  (2,682,184 H/s)</text>
+
+  <!-- Row 2: Argon2id t=2, m=19MB (3.47 days = 299808s => log10=5.48 => w=520) -->
+  <text x="284" y="149" text-anchor="end" fill="#E2E8F0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600">Argon2id (t=2, 19 MB)</text>
+  <rect x="300" y="131" width="520" height="26" rx="6" fill="url(#barArgonLight)"/>
+  <text x="832" y="149" fill="#A5F3FC" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">3.47 days  (47.9 H/s)</text>
+
+  <!-- Row 3: bcrypt cost=10 (7.77 days = 671328s => log10=5.83 => w=554) -->
+  <text x="284" y="190" text-anchor="end" fill="#E2E8F0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600">bcrypt (Cost 10)</text>
+  <rect x="300" y="172" width="554" height="26" rx="6" fill="url(#barBcrypt)" fill-opacity="0.82"/>
+  <text x="866" y="190" fill="#DDD6FE" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">7.77 days  (21.4 H/s)</text>
+
+  <!-- Row 4: Argon2id t=3, m=64MB (21.43 days = 1851552s => log10=6.27 => w=595) -->
+  <text x="284" y="231" text-anchor="end" fill="#6EE7B7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">Argon2id (t=3, 64 MB)</text>
+  <rect x="300" y="213" width="595" height="26" rx="6" fill="url(#barArgonStrong)"/>
+  <text x="907" y="231" fill="#A7F3D0" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">21.43 days  (7.7 H/s)</text>
+
+  <!-- Row 5: bcrypt cost=12 (31.09 days = 2686176s => log10=6.43 => w=611) -->
+  <text x="284" y="272" text-anchor="end" fill="#E2E8F0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600">bcrypt (Cost 12)</text>
+  <rect x="300" y="254" width="611" height="26" rx="6" fill="url(#barBcrypt)" fill-opacity="0.92"/>
+  <text x="923" y="272" fill="#DDD6FE" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">31.09 days  (5.3 H/s)</text>
+
+  <!-- Row 6: bcrypt cost=14 (124.56 days = 10761984s => log10=7.03 => w=668) -->
+  <text x="284" y="313" text-anchor="end" fill="#E2E8F0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600">bcrypt (Cost 14)</text>
+  <rect x="300" y="295" width="668" height="26" rx="6" fill="url(#barBcrypt)"/>
+  <text x="980" y="313" fill="#DDD6FE" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">124.56 days  (1.3 H/s)</text>
+
+  <text x="560" y="374" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Note: Argon2id adds memory-hardness (RAM cost) to resist parallel GPU cracking farms</text>
+</svg>

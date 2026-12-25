@@ -6,220 +6,254 @@
 
 # AuthShield
 
-**Authentication Security, Cryptographic Defense & Threat Detection Platform**
+**Full-Stack Authentication Security, Real-Time Threat Detection & Defense Platform**
 
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-Socket.IO-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![React](https://img.shields.io/badge/React-TypeScript-06B6D4?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon_&_SQLite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Argon2id](https://img.shields.io/badge/Hashing-Argon2id_%2B_bcrypt-10B981?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://argon2-cffi.readthedocs.io/)
-[![Tests](https://img.shields.io/badge/Pytest-130_Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
-[![Platform](https://img.shields.io/badge/WSL_2-Ubuntu_24.04-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://ubuntu.com)
+[![Tests](https://img.shields.io/badge/Tests-165_Backend_%7C_7_Frontend-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Attack Lab](https://img.shields.io/badge/Attack_Lab-8%2F8_Passed-F59E0B?style=for-the-badge&logo=shieldsdotio&logoColor=white)](#verification--experimental-results)
 
 <br/>
 
-> **AuthShield** is a full-stack authentication security laboratory and threat-monitoring architecture designed to model real-world credential attacks and defeat them through **defense-in-depth**. It contrasts vulnerable legacy hashing and unthrottled authentication flows against a hardened design combining **Argon2id** adaptive hashing, **encrypted TOTP Multi-Factor Authentication**, **stateful sessions and lockouts**, **Fail2Ban kernel packet filtering**, and a **real-time and periodic threat detection & risk-scoring engine**.
+> **AuthShield** is a full-stack authentication security platform and controlled cyber-defense laboratory built around **defense-in-depth**. It pairs modern adaptive cryptography (**Argon2id** with automatic **bcrypt** migration) and encrypted **TOTP Multi-Factor Authentication** with privacy-preserving telemetry, explainable threat detection, **0–100** risk scoring, cautious automated response, **Fail2Ban** integration, and a live **React** security operations console powered by real-time WebSockets.
 
 <br/>
 
-[Overview](#-overview) •
-[Defense Pipeline](#-defense-in-depth-pipeline) •
-[Security Capabilities](#-core-security-capabilities) •
-[Threat Analysis](#-threat-vectors--attack-analysis) •
-[Detection & Scoring](#-threat-detection--risk-scoring) •
-[Benchmarks](#-cryptographic-work-factor-benchmarks) •
-[Security Considerations](#-security-considerations--residual-risks)
+[Overview](#overview) •
+[Architecture](#platform-architecture) •
+[Features](#key-features) •
+[Detection & Response](#threat-detection--automated-response) •
+[Security Design](#security-hardening--design) •
+[Benchmarks](#cryptographic-work-factor-benchmarks) •
+[Results](#verification--experimental-results) •
+[Tech Stack](#technology-stack) •
+[Running](#how-to-run-authshield) •
+[Limitations](#known-limitations--testing-boundary)
 
 </div>
 
 ---
 
-## 📌 Overview
+## Overview
 
-Single-layer authentication controls fail rapidly under modern attacks: network firewalls cannot stop an offline hash crack after a database leak, while slow password hashes alone cannot stop automated online credential stuffing or low-and-slow password spraying.
+No single control protects authentication on its own. Firewalls and login lockouts cannot stop an offline GPU cracker after a password database leak, while strong password hashing alone cannot stop automated online brute-force, credential stuffing, or password-spraying attacks.
 
-**AuthShield** unifies prevention, telemetry, and detection across the entire credential lifecycle:
+**AuthShield** connects the entire security lifecycle into one observable workflow:
 
-* **Vulnerable vs. Hardened Paradigms:** Contrasts legacy unsalted MD5 hashing and unthrottled logins against an enterprise-grade defense architecture.
-* **Modern Adaptive Cryptography:** Protects credentials with memory-hard **Argon2id** hashing and seamlessly upgrades legacy **bcrypt** accounts during login.
-* **Multi-Layered Online Protection:** Enforces strong password policies, stateful account lockouts, server-side hashed sessions, CSRF safeguards, encrypted **TOTP MFA**, and kernel-level IP drops via **Fail2Ban**.
-* **Privacy-Preserving Telemetry & Threat Detection:** Captures structured authentication events without storing plaintext passwords or unknown usernames, feeds real-time and periodic rules, and scores active incidents on a bounded **0–100** risk scale with automatic deduplication.
+> **Authentication Activity → Privacy-Preserving Telemetry → Detection Rule → Risk Score → Deduplicated Alert → Investigation → Proportionate Defense**
+
+* **Two Seamless Experiences:** A self-service **User Security Portal** (registration, login, MFA enrollment with QR code, backup recovery codes, password rotation, and session revocation) alongside an administrator-only **Security Operations Console** for real-time monitoring, alert investigation, IP analysis, user governance, and analytics.
+* **Legacy vs. Hardened Baseline:** Preserves controlled laboratory comparisons contrasting vulnerable unsalted **MD5** and unthrottled logins against memory-hard **Argon2id**, stateful lockouts, MFA, rate limiting, and kernel-level IP drops via **Fail2Ban**.
+* **Explainable Defenses:** Every alert includes a plain-English explanation, supporting forensic evidence, severity, and risk score — never just an opaque warning label.
 
 ---
 
-## 🏗️ Defense-in-Depth Pipeline
+## Platform Architecture
 
 <div align="center">
-  <img src="docs/images/authshield-pipeline.svg" alt="AuthShield Four-Layer Defense Pipeline" width="100%" />
+  <img src="docs/images/authshield-architecture.svg" alt="AuthShield End-to-End Platform Architecture" width="100%" />
 </div>
 
 <br/>
 
-```mermaid
-flowchart TD
-    subgraph THREATS["⚔️ Threat Vectors"]
-        T1["💥 Offline Hash Cracker<br/><b>Target: Compromised Database</b>"]
-        T2["🔨 Online Attacker / Botnet<br/><b>Target: Login & MFA Endpoints</b>"]
-    end
-
-    subgraph PERIMETER["🌐 Layer 1 — Network & Rate Controls"]
-        FW["🛡️ Fail2Ban + iptables Firewall<br/><i>Kernel-level IP drops from audit log stream</i>"]
-        RL["⏱️ Rate Limiting & Trusted Proxies<br/><i>Endpoint request caps & forwarded-IP validation</i>"]
-    end
-
-    subgraph IDENTITY["🔐 Layer 2 — Identity & Cryptography"]
-        AUTH["🚦 Auth, RBAC & Session Control<br/><i>Argon2id • Stateful Lockout • Hashed Sessions • CSRF</i>"]
-        MFA["📱 Encrypted TOTP & Recovery<br/><i>Encrypted secrets • Replay prevention • Backup codes</i>"]
-    end
-
-    subgraph DETECTION["🧠 Layers 3 & 4 — Telemetry, Risk & Alerts"]
-        COLLECTOR["📡 Security Event Collector<br/><i>Secret redaction • Keyed HMAC-SHA256 identifiers</i>"]
-        ENGINE["⚡ Targeted & Periodic Detection Rules<br/><i>Brute Force • Stuffing • Spray • MFA • Distributed</i>"]
-        RISK["📊 Risk Engine (0–100) & Alert Manager<br/><i>Half-life decay • Incident grouping & deduplication</i>"]
-    end
-
-    subgraph STORAGE["💾 Persistent Security Store"]
-        DB[("PostgreSQL / SQLite Store<br/>• Users & Hashed Credentials<br/>• Hashed Sessions & Reset Tokens<br/>• Security Events & Deduplicated Alerts")]
-    end
-
-    T1 -.->|"Neutralized by Argon2id memory-hard cost"| AUTH
-    T2 ==>|"Inbound HTTP traffic"| FW --> RL --> AUTH
-    AUTH <--> MFA
-    AUTH -->|"Structured security telemetry"| COLLECTOR
-    COLLECTOR -->|"Authentication failure stream"| FW
-    COLLECTOR -->|"Real-time evaluation triggers"| ENGINE
-    ENGINE --> RISK --> DB
-    COLLECTOR --> DB
-    AUTH <--> DB
-```
+<div align="center">
+  <img src="docs/images/authshield-pipeline.svg" alt="AuthShield Four-Layer Defense-in-Depth Pipeline" width="100%" />
+</div>
 
 <details>
-<summary><b>🔄 View End-to-End Authentication & Intrusion Sequence Diagram</b></summary>
+<summary><b>View End-to-End Login, Attack Detection &amp; Defense Sequence Diagram</b></summary>
+
+<br/>
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Attacker as ⚔️ Automated Threat
-    actor User as 👤 Legitimate User
-    participant App as ⚙️ AuthShield Server
-    participant Det as 🧠 Detector & Risk Engine
-    participant DB as 💾 Database Store
-    participant F2B as 🛡️ Fail2Ban / Firewall
+    actor Attacker as Online Threat
+    actor User as Legitimate User
+    participant UI as React Console
+    participant API as Flask + Socket.IO
+    participant Engine as Detector & Responder
+    participant DB as PostgreSQL
+    participant F2B as Fail2Ban / Firewall
 
-    Note over Attacker, F2B: Online Attack Mitigation Flow
+    Note over Attacker, F2B: Online Brute-Force Detection & Containment
     loop Repeated Failed Attempts
-        Attacker->>App: Submits guessed password
-        App->>DB: Increments failed attempts & logs Login Failure
-        App->>F2B: Writes sanitized failure entry to audit log
-        App->>Det: Evaluates targeted detection rules
-        App-->>Attacker: 401 Unauthorized
+        Attacker->>API: Submits guessed credentials
+        API->>DB: Records failure event & increments counter
+        API->>F2B: Appends sanitized failure entry to audit log
+        API->>Engine: Evaluates targeted real-time rules
+        API-->>UI: Pushes live event to authorized admin room
+        API-->>Attacker: 401 Unauthorized (generic message)
     end
-    Note over App, Det: Threshold Reached (5 failures / 5 minutes)
-    App->>DB: Places account in 15-minute lockout
-    Det->>DB: Records High-severity Brute Force alert (Score: 60)
-    F2B->>F2B: Injects kernel DROP rule for attacking IP
-    Attacker->>App: Subsequent requests
-    App-->>Attacker: 403 Forbidden (or packets dropped at kernel)
+    Note over API, Engine: Threshold Reached (5 failures / 5 minutes)
+    API->>DB: Locks account for 15 minutes
+    Engine->>DB: Creates High-severity alert & triggers cautious response
+    F2B->>F2B: Applies network-level IP restriction when enabled
+    Attacker->>API: Subsequent login attempt
+    API-->>Attacker: 403 Forbidden / 429 Too Many Requests
 
-    Note over User, DB: Hardened User Login + MFA Flow
-    User->>App: Submits valid username & password
-    App->>App: Verifies Argon2id hash (auto-upgrades legacy bcrypt)
-    App-->>User: Issues short-lived pending MFA challenge
-    User->>App: Submits 6-digit TOTP authenticator code
-    App->>App: Validates decrypted TOTP secret & replay window
-    App->>DB: Creates hashed session & records Login Success
-    App-->>User: 200 OK (Authenticated session established)
+    Note over User, DB: Hardened Sign-In with TOTP MFA
+    User->>UI: Enters username & password
+    UI->>API: Submits credentials with CSRF protection
+    API->>DB: Verifies Argon2id hash (auto-upgrades legacy bcrypt)
+    API-->>UI: Issues short-lived pending MFA challenge
+    User->>UI: Enters 6-digit authenticator code
+    UI->>API: Submits TOTP verification
+    API->>DB: Checks replay window & creates hashed session
+    API-->>UI: 200 OK (Authenticated HTTP-only session)
 ```
 
 </details>
 
 ---
 
-## 🛡️ Core Security Capabilities
+## Key Features
 
-AuthShield orchestrates layered protections across storage, identity, network perimeter, and monitoring:
+### User Authentication & Self-Service Portal
+* **Registration & Password Policy:** Validates length bounds, weak/compromised password lists, repetitive/sequential patterns, and personal-identifier overlap with a live password strength meter encouraging passphrases.
+* **Adaptive Hashing & Migration:** Hashes new passwords with memory-hard **Argon2id** and transparently verifies and upgrades legacy **bcrypt** hashes on successful sign-in.
+* **TOTP Multi-Factor Authentication:** In-app enrollment displaying a scannable **QR code** and manual Base32 secret, encrypted secret storage at rest, clock-skew tolerance, and **replay prevention**.
+* **One-Time Backup Recovery Codes:** Generates hashed single-use recovery codes during MFA setup, supports lost-authenticator recovery, and prompts immediate MFA re-enrollment afterward.
+* **Password Reset & Change Flows:** Single-use expiring SHA-256-hashed reset tokens that preserve MFA protection and revoke existing sessions after completion.
+* **Session Control:** Server-side hashed opaque sessions with expiration, idle timeouts, device/IP metadata, individual revocation, and bulk *"revoke other sessions"* controls.
 
-| Security Layer | Mechanism | Threat Addressed | Scope of Protection |
-| :--- | :--- | :--- | :--- |
-| **1. Network Perimeter** | Fail2Ban log monitoring + Linux Netfilter kernel drops | Automated flooding & service exhaustion | Drops abusive IP traffic at the OS kernel before reaching the application. |
-| **2. Rate & Proxy Control** | Per-endpoint request throttling + trusted proxy resolution | Rapid guessing & header spoofing | Distinguishes real distributed client IPs while blocking forged forwarding headers. |
-| **3. Cryptographic Storage** | Per-password random salts + memory-hard Argon2id (with auto bcrypt migration) | Offline database breaches & rainbow tables | Makes cracking dumped password tables computationally infeasible. |
-| **4. Password Policy** | Length bounds (12–128 chars), weak/compromised list & personal overlap checks | Predictable & breached user passwords | Prevents weak passwords while encouraging high-entropy passphrases. |
-| **5. Identity & Sessions** | Encrypted RFC 6238 TOTP MFA, one-time recovery codes, hashed sessions & CSRF | Stolen credentials & session hijacking | Blocks unauthorized sign-ins even when a user's primary password is compromised. |
-| **6. Detection & Alerting** | Privacy-preserving telemetry + multi-rule threat detection & 0–100 risk engine | Brute force, stuffing, spraying & botnets | Surfaces prioritized, deduplicated incidents for administrative investigation. |
-
----
-
-## ⚔️ Threat Vectors & Attack Analysis
-
-### 1. Offline Cryptographic Attack (Database Breach)
-An offline attack assumes an adversary has obtained the credential store directly through a breach or leaked backup. Once extracted, network firewalls and login rate limits offer zero protection, allowing unlimited local GPU cracking.
-
-* **Legacy Weakness:** Storing passwords with fast, unsalted **MD5** digests. Modern consumer hardware evaluates billions of MD5 hashes per second, and identical passwords yield identical hashes vulnerable to instant $O(1)$ rainbow-table lookups.
-* **Hardened Defense:** Unique 128-bit cryptographic salts eliminate precomputed tables, while **Argon2id** adds configurable time and memory hardness ($64\text{ MB}$ baseline) that resists GPU acceleration by raising cost per guess by orders of magnitude.
+### Administrator Security Operations Console
+* **Security Overview:** Live database-backed KPI cards (registered users, MFA adoption, successful/failed logins, active sessions, open alerts, blocked IPs, total events), time-windowed **Recharts** visualizations, most targeted accounts, and suspicious source IPs.
+* **Live Monitoring:** Real-time **WebSocket** streaming via **Flask-SocketIO** with automatic reconnect synchronization, **NEW** event badges, and resilient REST polling fallback — plus filters for event type, outcome, and source IP.
+* **Threat Alerts Investigation:** Filterable incident queue by severity, alert type, status, and date range, featuring an inspection drawer with plain-English explanations, JSON evidence, and audited status transitions (**OPEN → INVESTIGATING → RESOLVED / DISMISSED**).
+* **IP Analysis & Defense:** Source-IP activity grouping showing failed attempts, targeted accounts, related alerts, shared-NAT safeguard status, and one-click reversal for active temporary blocks — without fabricating external GeoIP or identity claims.
+* **User Security Management:** Admin-only directory highlighting roles, MFA enrollment, lockouts, review flags, and active session counts, with audited role changes, enable/disable, account unlock, and session revocation controls.
+* **Analytics & Audit Logs:** Historical trend charts (failed logins over time, success vs. failure ratio, severity breakdown, top alert types, targeted accounts, and alert resolution speed) paired with a searchable, paginated audit log supporting **CSV** and **JSON** exports.
 
 ---
 
-### 2. Online Automated Brute-Force, Stuffing & Spraying
-An online attack targets live authentication endpoints with automated bots, leaked username/password pairs, or low-and-slow common passwords distributed across IP pools to evade simple per-account lockouts.
+## Threat Detection & Automated Response
 
-* **Legacy Weakness:** Public endpoints without failure throttling, monitoring, or network blocking allow thousands of guesses per minute.
-* **Hardened Defense:** AuthShield combines **5-attempt / 15-minute lockouts**, **route-level rate limits**, **kernel IP bans via Fail2Ban**, and cross-account behavioral detection so both high-speed single-IP floods and distributed multi-IP sprays are detected and stopped.
-
----
-
-## 🧠 Threat Detection & Risk Scoring
-
-AuthShield separates **real-time single-event triggers** from **periodic bounded window sweeps**, evaluating suspicious patterns without ever storing attempted plaintext passwords or exposing unknown usernames (normalized identifiers are protected using keyed **HMAC-SHA256**).
+AuthShield combines **real-time single-event evaluation** with **periodic bounded window sweeps**. All unknown attempted usernames are normalized and protected with keyed **HMAC-SHA256** (displayed in the dashboard as short prefixes such as *unknown:9648258c*) so accidental password typos inside username fields are never logged in plaintext while remaining countable against repeated attacks.
 
 ### Threat Detection Matrix
 
-| Alert Type | Behavioral Pattern Monitored | Analysis Mode | Default Risk & Severity |
+| Alert Type | Pattern Monitored | Mode | Default Points & Severity |
 | :--- | :--- | :---: | :---: |
-| **Brute Force** | Repeated failed or blocked logins (5+ attempts within 5 minutes) targeting one account | Real-Time | **60** • High |
-| **Credential Stuffing** | One source IP failing logins across 10+ distinct real or unknown accounts within 10 minutes | Real-Time | **40** • Medium |
-| **Password Spraying** | Low-and-slow fan-out across 6+ distinct accounts (1–2 tries/account within 15 minutes) corroborated by source/client patterns | Periodic Sweep | **45** • Medium |
-| **MFA Failure Burst** | 5+ incorrect TOTP or recovery verification attempts on one account within 5 minutes | Real-Time | **60** • High |
-| **Success After Failures** | Successful login shortly after 3+ recent failures; escalates when preceded by a brute-force or MFA burst | Real-Time | **30** • Medium *(or **90** • Critical)* |
-| **Distributed Attack** | 4+ distinct source IPs targeting one account within 10 minutes (combines with brute force when volume escalates) | Real-Time | **30** • Medium *(up to **90** • Critical)* |
+| **Brute Force** | 5+ failed or blocked logins targeting one account within 5 minutes | Real-Time | **60** • High |
+| **MFA Failure Burst** | 5+ incorrect TOTP or recovery attempts on one account within 5 minutes | Real-Time | **60** • High |
+| **Password Spraying** | Low-and-slow fan-out across 6+ accounts (1–2 tries each) within 15 minutes | Periodic Sweep | **45** • Medium |
+| **Credential Stuffing** | One source IP failing logins across 10+ distinct real or unknown accounts in 10 minutes | Real-Time | **40** • Medium |
+| **Success After Failures** | Successful login shortly after 3+ recent failures (escalates with prior bursts) | Real-Time | **30** • Medium *(up to **90** • Critical)* |
+| **Distributed Attack** | 4+ distinct source IPs targeting one account within 10 minutes | Real-Time | **30** • Medium *(up to **90** • Critical)* |
 
-### Risk Scoring & Incident Grouping
+### Risk Scoring & Cautious Automated Response
 
-* **Bounded Scoring & Bands:** Risk scores are strictly bounded between **0 and 100** across four severity bands: **Low** (`0–29`), **Medium** (`30–59`), **High** (`60–79`), and **Critical** (`80–100`).
-* **Time Decay & Expiration:** Older findings lose weight exponentially over a 15-minute half-life and expire after 60 minutes so stale events do not permanently inflate current risk.
-* **Alert Deduplication:** Ongoing detections matching the same incident key (alert type, target, source IP) within an active grouping window update the existing alert's event count, evidence, and peak severity rather than creating hundreds of duplicate alerts.
+<div align="center">
+  <img src="docs/images/risk-bands.svg" alt="Bounded Risk Scoring Bands and Cautious Automated Response" width="100%" />
+</div>
+
+* **Time Decay & Deduplication:** Older findings decay exponentially with a 15-minute half-life and expire after 60 minutes. Repeated detections matching the same incident key update the existing alert's evidence, event count, and peak risk instead of flooding administrators with duplicates.
+* **Shared-NAT Safeguard:** Automated temporary IP blocks never blindly ban allowlisted loopback addresses or shared university/office/mobile NAT gateways showing recent successful logins from multiple distinct users — falling back to rate-limit tightening, account review flags, and administrator notifications.
+* **Reversible & Audited:** Every automated restriction expires automatically via TTL and supports safe administrator reversal with full audit attribution.
 
 ---
 
-## 📊 Cryptographic Work-Factor Benchmarks
+## Security Hardening & Design
 
-Empirical measurements compare legacy MD5 against calibrated **bcrypt** and **Argon2id** work factors across an offline sweep of `rockyou.txt` (`14.3M` passwords):
+| Protection Domain | Implementation in AuthShield |
+| :--- | :--- |
+| **Transport & Production Safety** | Production configuration disables debug mode, validates strong secret keys, enforces HTTPS (respecting forwarded protocol headers only from trusted proxies), enables HSTS, and sets Secure HTTP-only cookies. |
+| **CSRF & Cross-Origin Control** | Signed session-bound CSRF tokens protect cookie-authenticated state-changing requests; explicit allowed origins replace wildcard CORS for both REST and WebSockets. |
+| **Browser Security Headers** | Strict Content Security Policy, frame-denial clickjacking protection, MIME-sniffing prevention, strict referrer policy, permissions policy, and no-store caching on authentication routes. |
+| **Authorization & Audit Trail** | Backend role-based access control protects every admin endpoint and WebSocket room; unauthorized attempts and all admin actions are recorded as structured audit events. |
+| **Input & Error Hygiene** | Parameterized SQLAlchemy queries, secret redaction in telemetry, generic login error messages preventing account enumeration, and safe JSON error responses with no stack traces. |
+| **WebSocket Isolation** | Authenticated Socket.IO handshakes isolate administrators in an admin broadcast room while regular users only join their own personal room, with REST fallback polling during reconnects. |
 
-| Hashing Algorithm | Work Factor / Parameters | Mean Time / Hash | Throughput | Est. Full `rockyou.txt` |
+---
+
+## Cryptographic Work-Factor Benchmarks
+
+Empirical local measurements comparing legacy unsalted **MD5** against calibrated **bcrypt** and memory-hard **Argon2id** work factors across an offline sweep of the full `rockyou.txt` dictionary (~14.3M passwords):
+
+<div align="center">
+  <img src="docs/images/hashing-benchmark-chart.svg" alt="Cryptographic Hashing Work-Factor Benchmark Chart" width="100%" />
+</div>
+
+| Algorithm | Parameters / Cost | Mean Time / Hash | Throughput | Est. Full `rockyou.txt` |
 | :--- | :--- | :---: | :---: | :---: |
-| **MD5** *(Legacy Baseline)* | Unsalted single iteration | $\approx 0.0004 \text{ ms}$ | $\approx 2,682,184 \text{ H/s}$ | **$\approx 5.35 \text{ seconds}$** |
-| **bcrypt** | Cost = 10 ($2^{10}$) | $\approx 46.83 \text{ ms}$ | $\approx 21.4 \text{ H/s}$ | **$\approx 7.77 \text{ days}$** |
-| **bcrypt** *(Baseline)* | Cost = 12 ($2^{12}$) | $\approx 187.24 \text{ ms}$ | $\approx 5.3 \text{ H/s}$ | **$\approx 31.09 \text{ days}$** |
-| **bcrypt** | Cost = 14 ($2^{14}$) | $\approx 750.26 \text{ ms}$ | $\approx 1.3 \text{ H/s}$ | **$\approx 124.56 \text{ days}$** |
-| **Argon2id** | $t=2,\; m=19\text{ MB},\; p=1$ | $\approx 20.89 \text{ ms}$ | $\approx 47.9 \text{ H/s}$ | **$\approx 3.47 \text{ days}$** |
-| **Argon2id** *(Hardened)* | $t=3,\; m=64\text{ MB},\; p=1$ | $\approx 129.06 \text{ ms}$ | $\approx 7.7 \text{ H/s}$ | **$\approx 21.43 \text{ days}$** |
+| **MD5** *(Legacy Baseline)* | Unsalted single iteration | 0.0004 ms | 2,682,184 H/s | **5.35 sec** |
+| **Argon2id** | t=2, m=19 MB, p=1 | 20.8930 ms | 47.9 H/s | **3.47 days** |
+| **bcrypt** | Cost 10 | 46.8293 ms | 21.4 H/s | **7.77 days** |
+| **Argon2id** *(Hardened)* | t=3, m=64 MB, p=1 | 129.0647 ms | 7.7 H/s | **21.43 days** |
+| **bcrypt** *(Baseline)* | Cost 12 | 187.2442 ms | 5.3 H/s | **31.09 days** |
+| **bcrypt** | Cost 14 | 750.2622 ms | 1.3 H/s | **124.56 days** |
 
-> [!NOTE]
-> *Transitioning from unsalted MD5 to calibrated bcrypt or memory-hard Argon2id increases attacker computational cost by more than **five orders of magnitude**, turning a 5-second crack into multi-week sustained computation.*
+> **Online vs. Offline Attacks:** Network tools such as **Hydra** hit the live authentication API and are caught in real time by **Live Monitoring**, rate limits, account lockouts, alerts, and **Fail2Ban**. Offline crackers such as **John the Ripper** and **Hashcat** operate locally on stolen hash dumps without sending network traffic — AuthShield mitigates them through memory-hard **Argon2id** hashing, encryption at rest, and mandatory **TOTP MFA**.
 
 ---
 
-## ⚠️ Security Considerations & Residual Risks
+## Verification & Experimental Results
 
-A resilient security architecture explicitly accounts for operational trade-offs and residual risks:
+| Validation Suite | Scope Covered | Result |
+| :--- | :--- | :---: |
+| **Backend Automated Tests (Pytest)** | Registration, Argon2id, bcrypt migration, MFA, recovery codes, lockouts, sessions, password resets, RBAC, all detection rules, risk engine, deduplication, automated response, Fail2Ban bridge, dashboard analytics, Socket.IO isolation, and security hardening | **165 / 165 Passed** |
+| **Frontend Automated Tests (Vitest + RTL)** | Login client-side validation, MFA verification & recovery switching, Overview loading/error/retry states, alert filtering & status updates, and role-based UI visibility | **7 / 7 Passed** |
+| **Security Baseline Scan** | Headers & CSP, auth cache-control, untrusted CORS rejection, unauthenticated admin route protection, SQLi login probes, stack-trace suppression, and dotfile exposure | **7 Pass • 1 Local HTTP Warn** |
+| **Controlled Attack vs. Defense Lab** | Repeated login failures, brute-force alert & lockout, 8-account password spray & 429 rate limiting, MFA guessing lockout, recovery-code single-use, session revocation, password-reset reuse, unauthorized admin probes, and Fail2Ban webhook/log output | **8 / 8 Passed** |
 
-1. **Account Lockout Denial-of-Service:** Hard account lockouts allow an attacker to intentionally lock a known user out with repeated wrong guesses. Production deployments mitigate this with IP reputation filtering, progressive delays, and CAPTCHA challenges prior to hard lockouts.
-2. **Transport Layer Encryption:** End-to-end **TLS 1.3** is mandatory outside isolated local lab testing to protect credentials, session cookies, and MFA tokens in transit.
-3. **Secret & Key Management:** Cryptographic HMAC keys, TOTP encryption keys, and database credentials should be injected via dedicated secret vaults in production rather than static local environment files.
+Detailed machine-readable outputs and manual triage notes are preserved inside the repository's **results** and **docs** documentation sets.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend Interface** | React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Axios, Recharts, Lucide Icons, Socket.IO Client |
+| **Backend & Real-Time API** | Python 3, Flask, Flask-SocketIO, Flask-Limiter, Flask-CORS, Flask-Migrate (Alembic), APScheduler |
+| **Database & Storage** | Neon Serverless PostgreSQL (primary), SQLite (isolated legacy lab & unit tests), SQLAlchemy ORM |
+| **Cryptography & Security** | Argon2id (`argon2-cffi`), bcrypt, PyOTP (RFC 6238), QRCode, Fernet encryption, HMAC-SHA256, signed CSRF tokens |
+| **Network Defense & Ops** | Fail2Ban, iptables (WSL2 / Linux), Docker & Docker Compose (with optional offline PostgreSQL profile) |
+| **Quality Assurance** | Pytest, Vitest, React Testing Library, jsdom, Oxlint |
+
+---
+
+## How to Run AuthShield
+
+AuthShield can be launched either **directly on your machine** (Python + Node) or **in containers** using **Docker Compose**:
+
+1. **Environment Setup:** Copy the backend and root environment templates into local `.env` files and populate a strong random secret key, MFA encryption key, HMAC key, and your PostgreSQL connection URL (for Neon cloud PostgreSQL, keep SSL enabled; never commit real `.env` files to Git).
+2. **Database Preparation:** Apply the Alembic database migrations so all user, session, reset-token, recovery-code, event, alert, and defense-action tables are initialized cleanly.
+3. **Create an Administrator Account:** Because public registration strictly creates standard user accounts, use the built-in Flask **create-admin** CLI command to create your first administrator safely from the terminal.
+4. **Start the Services:**
+   * **Local Mode:** Launch the Flask-SocketIO backend server on port **5000** and the Vite React development server on port **5173**, then open **http://localhost:5173** in your browser.
+   * **Docker Compose Mode:** With Docker installed, build and start the stack from the project root — by default it connects to your configured external/Neon PostgreSQL database, and activating the optional **local-db** profile spins up a self-contained PostgreSQL container for 100% offline runs.
+5. **Running Tests:** Run the backend **pytest** suite from the project root and the frontend **Vitest**, **Oxlint**, and production build checks from the frontend workspace.
+6. **Optional Linux Perimeter Defense:** Inside WSL2 Ubuntu or Linux, apply the Fail2Ban filter, jail, and webhook action rules under the deployment folder to enable live kernel-level IP drops linked to the application audit log.
+
+---
+
+## Known Limitations & Testing Boundary
+
+A trustworthy security platform clearly documents what it cannot fully prevent:
+
+| Limitation / Risk | Explanation & Mitigation Context |
+| :--- | :--- |
+| **Account-Lockout Denial of Service** | Repeated wrong guesses can intentionally lock a legitimate user out for the lockout duration. Rate limits and IP throttling reduce abuse, but cannot eliminate targeted lockouts entirely. |
+| **Shared-IP False Positives** | Campus, office, or mobile NAT gateways share one public IP across many legitimate users. AuthShield guards against blind IP blocking by falling back to throttling and review flags when multiple users authenticate from the same IP. |
+| **Distributed & Low-and-Slow Attacks** | Coordinated botnets spreading single guesses across large IP pools can stay below per-IP thresholds; AuthShield mitigates this partially with cross-IP distributed and spraying rules. |
+| **TOTP Clock Skew** | Significant drift between a user's authenticator device and server UTC time can reject valid codes despite the configured skew window. |
+| **Offline Hash Cracking** | If a password database is exfiltrated, online monitoring cannot observe offline tools like John the Ripper or Hashcat. Memory-hard Argon2id hashing and mandatory MFA remain the primary safeguards. |
+| **Local HTTP vs. Production TLS** | Local development runs over HTTP for convenience. Production deployments strictly require HTTPS/TLS 1.3, secure cookies, and secret vaults. |
+| **Incomplete IP Attribution** | Source IP addresses identify network endpoints, not individual people; AuthShield intentionally avoids claiming fabricated geographic location or attacker identity. |
+| **Detection Trade-Offs** | Rule-based thresholds can still produce false positives from user mistakes or false negatives against evasive attackers. |
+
+> **Ethical & Local-Lab Boundary:** All cracking benchmarks, Hydra tests, OWASP-style scans, and attack-vs-defense simulations in AuthShield are strictly intended for **isolated local environments**, **synthetic dummy accounts**, and systems you explicitly own or have written authorization to test.
 
 ---
 
 <div align="center">
 
-**AuthShield** — Practical Authentication Hardening, Privacy-Preserving Telemetry & Threat Detection
+**AuthShield** — Defense-in-Depth Authentication Security, Privacy-Preserving Telemetry & Real-Time Threat Operations
 
 </div>
