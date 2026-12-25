@@ -1,0 +1,76 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: authshield-backend
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-development}
+      FLASK_DEBUG: ${FLASK_DEBUG:-false}
+      HOST: 0.0.0.0
+      PORT: 5000
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env before starting containers}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
+      EVENT_HMAC_KEY: ${EVENT_HMAC_KEY:-}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env before starting containers}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      RUN_DB_MIGRATIONS: ${RUN_DB_MIGRATIONS:-true}
+      DETECTOR_SCHEDULER_ENABLED: ${DETECTOR_SCHEDULER_ENABLED:-true}
+    ports:
+      - "5000:5000"
+    volumes:
+      - authshield_logs:/app/logs
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: authshield-frontend
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:5000
+    ports:
+      - "5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Optional 100% offline local PostgreSQL fallback (only starts with `--profile local-db`).
+  # By default, `backend` uses your configured external/Neon PostgreSQL DATABASE_URL.
+  db:
+    image: postgres:16-alpine
+    container_name: authshield-db
+    profiles:
+      - local-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-authshield}
+      POSTGRES_USER: ${POSTGRES_USER:-authshield}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env for local-db profile}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-authshield} -d ${POSTGRES_DB:-authshield}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  authshield_logs:
+  postgres_data:

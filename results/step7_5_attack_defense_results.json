@@ -1,0 +1,133 @@
+{
+  "executed_at": "2026-12-23T05:40:37.389129+00:00",
+  "all_passed": true,
+  "scenarios": [
+    {
+      "scenario": "Repeated Login Failures, Brute-Force Alert & Account Lockout",
+      "passed": true,
+      "evidence": {
+        "attempts": [
+          {
+            "status": 401,
+            "locked": false,
+            "message": "Invalid username or password."
+          },
+          {
+            "status": 401,
+            "locked": false,
+            "message": "Invalid username or password."
+          },
+          {
+            "status": 401,
+            "locked": false,
+            "message": "Invalid username or password."
+          },
+          {
+            "status": 401,
+            "locked": false,
+            "message": "Invalid username or password."
+          },
+          {
+            "status": 401,
+            "locked": true,
+            "message": "Invalid username or password."
+          },
+          {
+            "status": 403,
+            "locked": null,
+            "message": "Account is temporarily locked due to excessive failed attempts. Please try again after 2026-12-23T05:55:30.369165."
+          }
+        ],
+        "brute_force_alerts": 1
+      }
+    },
+    {
+      "scenario": "Multi-Account Password Spray & Rate Limiting",
+      "passed": true,
+      "evidence": {
+        "spray_attempts": 8,
+        "password_spray_alerts": 1,
+        "rate_limit_triggered_429": true,
+        "requests_until_429": 8
+      }
+    },
+    {
+      "scenario": "MFA Guessing Limits & Lockout",
+      "passed": true,
+      "evidence": {
+        "mfa_guesses": [
+          {
+            "status": 401,
+            "locked": false
+          },
+          {
+            "status": 401,
+            "locked": false
+          },
+          {
+            "status": 401,
+            "locked": false
+          },
+          {
+            "status": 401,
+            "locked": false
+          },
+          {
+            "status": 401,
+            "locked": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "Recovery-Code Authentication & Single-Use Enforcement",
+      "passed": true,
+      "evidence": {
+        "first_use_status": 200,
+        "reuse_status": 401
+      }
+    },
+    {
+      "scenario": "Server-Side Session Revocation",
+      "passed": true,
+      "evidence": {
+        "before_revoke": 200,
+        "revoke_status": 200,
+        "after_revoke": 401
+      }
+    },
+    {
+      "scenario": "Password Reset Single-Use Enforcement",
+      "passed": true,
+      "evidence": {
+        "first_reset_status": 200,
+        "reuse_reset_status": 400
+      }
+    },
+    {
+      "scenario": "Unauthorized Access to Admin Endpoints Blocked",
+      "passed": true,
+      "evidence": {
+        "unauthenticated_users_status": 401,
+        "normal_user_users_status": 403,
+        "normal_user_alerts_status": 403
+      }
+    },
+    {
+      "scenario": "Automated Defense Actions & Fail2Ban Integration",
+      "passed": true,
+      "evidence": {
+        "defense_actions_recorded": 8,
+        "fail2ban_ban_webhook": 201,
+        "fail2ban_unban_webhook": 201,
+        "auth_log_tail": [
+          "2026-12-23 05:40:36 Failed login attempt for user=lab_mfa_victim from 203.0.113.30",
+          "2026-12-23 05:40:36 Failed login attempt for user=lab_mfa_victim from 203.0.113.30",
+          "2026-12-23 05:40:36 Failed login attempt for user=lab_mfa_victim from 203.0.113.30",
+          "2026-12-23 05:40:36 Failed login attempt for user=lab_mfa_victim from 203.0.113.30",
+          "2026-12-23 05:40:36 Failed login attempt for user=lab_rec_user from 198.51.100.6"
+        ]
+      }
+    }
+  ]
+}
