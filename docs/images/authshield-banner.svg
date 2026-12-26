@@ -1,0 +1,332 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" width="100%" role="img" aria-label="AuthShield Animated Hero Banner">
+  <defs>
+    <!-- Deep obsidian background gradient -->
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#040712"/>
+      <stop offset="52%" stop-color="#080F20"/>
+      <stop offset="100%" stop-color="#060B18"/>
+    </linearGradient>
+
+    <!-- Soft atmospheric aurora glows -->
+    <radialGradient id="auroraCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#06B6D4" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#040712" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="auroraEmerald" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="#059669" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#040712" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="auroraIndigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.18"/>
+      <stop offset="60%" stop-color="#1E3A8A" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#040712" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Brushed titanium outer shield bezel -->
+    <linearGradient id="metalRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="22%" stop-color="#94A3B8"/>
+      <stop offset="48%" stop-color="#E2E8F0"/>
+      <stop offset="72%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+
+    <!-- Smoked glass inner shield -->
+    <linearGradient id="glassBody" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A5F" stop-opacity="0.92"/>
+      <stop offset="42%" stop-color="#0C172A" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#072227" stop-opacity="0.94"/>
+    </linearGradient>
+
+    <!-- Left/Right 3D facet shading -->
+    <linearGradient id="leftFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.15"/>
+    </linearGradient>
+
+    <linearGradient id="rightFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.16"/>
+    </linearGradient>
+
+    <!-- Frosted glowing keyhole core -->
+    <radialGradient id="coreGlow" cx="50%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#F0FDFA" stop-opacity="1"/>
+      <stop offset="45%" stop-color="#67E8F9" stop-opacity="0.92"/>
+      <stop offset="85%" stop-color="#0EA5E9" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#0369A1" stop-opacity="0.4"/>
+    </radialGradient>
+
+    <radialGradient id="coreHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.58"/>
+      <stop offset="55%" stop-color="#10B981" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Specular sweeping light across glass -->
+    <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#E0F2FE" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Accent hairline gradient -->
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#38BDF8" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#10B981" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Animated orbital ring strokes -->
+    <linearGradient id="ringArc1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="ringArc2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.8"/>
+      <stop offset="60%" stop-color="#34D399" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Soft title glow & sheen -->
+    <linearGradient id="titleFill" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="46%" stop-color="#F8FAFC"/>
+      <stop offset="50%" stop-color="#BAE6FD"/>
+      <stop offset="54%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+      <animate attributeName="x1" values="-120%;120%" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="-20%;220%" dur="7s" repeatCount="indefinite"/>
+    </linearGradient>
+
+    <!-- Subtle scan grid pattern -->
+    <pattern id="fineGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#1E293B" stroke-opacity="0.22" stroke-width="0.75"/>
+    </pattern>
+
+    <!-- Glow filter -->
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="outerGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Shield inner glass clip path -->
+    <clipPath id="shieldGlassClip">
+      <path d="M 290 120 L 404 163 C 404 263 367 346 290 398 C 213 346 176 263 176 163 Z"/>
+    </clipPath>
+
+    <clipPath id="bannerClip">
+      <rect width="1280" height="520" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    <!-- Base Background -->
+    <rect width="1280" height="520" fill="url(#bg)"/>
+    <rect width="1280" height="520" fill="url(#fineGrid)" opacity="0.55"/>
+
+    <!-- Breathing Atmospheric Aurora Blobs -->
+    <ellipse cx="290" cy="260" rx="340" ry="270" fill="url(#auroraCyan)">
+      <animate attributeName="rx" values="320;380;320" dur="8s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="250;300;250" dur="8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.75;1;0.75" dur="8s" repeatCount="indefinite"/>
+    </ellipse>
+
+    <ellipse cx="420" cy="290" rx="290" ry="220" fill="url(#auroraEmerald)">
+      <animate attributeName="cx" values="400;460;400" dur="10s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.55;0.95;0.55" dur="10s" repeatCount="indefinite"/>
+    </ellipse>
+
+    <ellipse cx="960" cy="190" rx="360" ry="220" fill="url(#auroraIndigo)">
+      <animate attributeName="cx" values="920;1020;920" dur="12s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.45;0.85;0.45" dur="12s" repeatCount="indefinite"/>
+    </ellipse>
+
+    <!-- Floating Ambient Particles -->
+    <g fill="#67E8F9">
+      <circle cx="145" cy="430" r="1.8" opacity="0">
+        <animate attributeName="cy" values="440;110" dur="9s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.55;0.55;0" dur="9s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="220" cy="470" r="1.3" opacity="0" fill="#34D399">
+        <animate attributeName="cy" values="470;140" dur="11s" begin="1.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.45;0.45;0" dur="11s" begin="1.5s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="430" cy="450" r="2.0" opacity="0">
+        <animate attributeName="cy" values="450;90" dur="10s" begin="3s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.5;0.5;0" dur="10s" begin="3s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="510" cy="420" r="1.4" opacity="0" fill="#34D399">
+        <animate attributeName="cy" values="430;130" dur="12s" begin="0.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.4;0.4;0" dur="12s" begin="0.8s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1110" cy="410" r="1.6" opacity="0">
+        <animate attributeName="cy" values="420;120" dur="13s" begin="2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.35;0.35;0" dur="13s" begin="2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="940" cy="445" r="1.3" opacity="0" fill="#34D399">
+        <animate attributeName="cy" values="455;160" dur="14s" begin="4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.32;0.32;0" dur="14s" begin="4s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Orbital Precision Rings around Shield -->
+    <g transform="translate(290, 260)">
+      <!-- Static subtle thin base circles -->
+      <circle r="196" fill="none" stroke="#334155" stroke-opacity="0.32" stroke-width="1"/>
+      <circle r="168" fill="none" stroke="#1E293B" stroke-opacity="0.55" stroke-width="1"/>
+
+      <!-- Outer rotating cyan arc -->
+      <g>
+        <circle r="196" fill="none" stroke="url(#ringArc1)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="210 1020"/>
+        <circle cx="196" cy="0" r="3" fill="#67E8F9" filter="url(#softGlow)"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="18s" repeatCount="indefinite"/>
+      </g>
+
+      <!-- Middle counter-rotating emerald dashed ring -->
+      <g>
+        <circle r="168" fill="none" stroke="url(#ringArc2)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="150 910"/>
+        <circle cx="-168" cy="0" r="2.6" fill="#34D399" filter="url(#softGlow)"/>
+        <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="24s" repeatCount="indefinite"/>
+      </g>
+
+      <!-- Subtle dashed telemetry ring -->
+      <g>
+        <circle r="218" fill="none" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 14"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="42s" repeatCount="indefinite"/>
+      </g>
+    </g>
+
+    <!-- Expanding Active-Defense Shield Pulse -->
+    <g transform="translate(290, 260)">
+      <path d="M 0 -158 L 132 -108 C 132 8 90 104 0 162 C -90 104 -132 8 -132 -108 Z"
+            fill="none" stroke="#38BDF8" stroke-width="1.8" opacity="0">
+        <animateTransform attributeName="transform" type="scale" values="0.96;1.22" dur="3.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.5;0" dur="3.6s" repeatCount="indefinite"/>
+      </path>
+      <path d="M 0 -158 L 132 -108 C 132 8 90 104 0 162 C -90 104 -132 8 -132 -108 Z"
+            fill="none" stroke="#10B981" stroke-width="1.5" opacity="0">
+        <animateTransform attributeName="transform" type="scale" values="0.96;1.26" dur="3.6s" begin="1.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.45;0" dur="3.6s" begin="1.8s" repeatCount="indefinite"/>
+      </path>
+    </g>
+
+    <!-- 3D Sculptural Shield Emblem -->
+    <g transform="translate(0, 0)">
+      <!-- Subtle vertical levitation -->
+      <animateTransform attributeName="transform" type="translate" values="0 -4;0 5;0 -4" dur="6s" repeatCount="indefinite"/>
+
+      <!-- Shadow / Ambient Rim -->
+      <path d="M 290 101 L 423 151 C 423 271 380 368 290 426 C 200 368 157 271 157 151 Z"
+            fill="#020617" opacity="0.55" filter="url(#outerGlow)"/>
+
+      <!-- Outer Titanium Bezel -->
+      <path d="M 290 100 L 422 150 C 422 269 379 366 290 424 C 201 366 158 269 158 150 Z"
+            fill="url(#metalRim)"/>
+
+      <!-- Dark Recessed Inner Frame -->
+      <path d="M 290 112 L 411 158 C 411 265 372 354 290 409 C 208 354 169 265 169 158 Z"
+            fill="#0A1324" stroke="#64748B" stroke-opacity="0.4" stroke-width="1"/>
+
+      <!-- Smoked Glass Shield Core -->
+      <path d="M 290 120 L 404 163 C 404 263 367 346 290 398 C 213 346 176 263 176 163 Z"
+            fill="url(#glassBody)"/>
+
+      <!-- Subtle Left & Right 3D Facets -->
+      <path d="M 290 120 L 290 398 C 213 346 176 263 176 163 Z"
+            fill="url(#leftFacet)"/>
+      <path d="M 290 120 L 404 163 C 404 263 367 346 290 398 Z"
+            fill="url(#rightFacet)"/>
+
+      <!-- Center Crisp Specular Ridge -->
+      <line x1="290" y1="120" x2="290" y2="398" stroke="#E2E8F0" stroke-opacity="0.16" stroke-width="1"/>
+
+      <!-- Animated Keyhole Core Glow -->
+      <ellipse cx="290" cy="248" rx="74" ry="74" fill="url(#coreHalo)">
+        <animate attributeName="rx" values="64;82;64" dur="3.8s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="64;82;64" dur="3.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.65;1;0.65" dur="3.8s" repeatCount="indefinite"/>
+      </ellipse>
+
+      <!-- Recessed Keyhole Frame -->
+      <path d="M 290 198 C 266 198 248 217 248 240 C 248 256 257 270 270 277 L 258 320 C 257 325 261 329 266 329 L 314 329 C 319 329 323 325 322 320 L 310 277 C 323 270 332 256 332 240 C 332 217 314 198 290 198 Z"
+            fill="#020617" fill-opacity="0.55" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5"/>
+
+      <!-- Luminous Frosted Keyhole -->
+      <path d="M 290 205 C 270 205 255 221 255 240 C 255 254 263 266 276 272 L 265 314 C 264 318 267 322 271 322 L 309 322 C 313 322 316 318 315 314 L 304 272 C 317 266 325 254 325 240 C 325 221 310 205 290 205 Z"
+            fill="url(#coreGlow)" filter="url(#softGlow)">
+        <animate attributeName="opacity" values="0.86;1;0.86" dur="3.8s" repeatCount="indefinite"/>
+      </path>
+
+      <!-- Animated Diagonal Glass Sheen Sweep -->
+      <g clip-path="url(#shieldGlassClip)">
+        <g transform="rotate(24 290 260)">
+          <rect x="60" y="60" width="90" height="400" fill="url(#sheenGrad)">
+            <animateTransform attributeName="transform" type="translate" values="-220 0;480 0;480 0" keyTimes="0;0.38;1" dur="5.8s" repeatCount="indefinite"/>
+          </rect>
+        </g>
+      </g>
+
+      <!-- Crisp Edge Highlight -->
+      <path d="M 290 120 L 404 163 C 404 263 367 346 290 398 C 213 346 176 263 176 163 Z"
+            fill="none" stroke="#BAE6FD" stroke-opacity="0.32" stroke-width="1.2"/>
+    </g>
+
+    <!-- Right-Side Editorial Typography -->
+    <g transform="translate(555, 0)">
+      <!-- Subtle top animated live-defense pill -->
+      <rect x="0" y="156" width="234" height="28" rx="14" fill="#0C1729" stroke="#1E293B" stroke-width="1"/>
+      <circle cx="18" cy="170" r="4" fill="#10B981">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="18" cy="170" r="4" fill="none" stroke="#10B981" stroke-width="1.2">
+        <animate attributeName="r" values="4;10" dur="2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.7;0" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="32" y="174.5" fill="#94A3B8" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif" font-size="11" font-weight="600" letter-spacing="1.6">DEFENSE-IN-DEPTH ACTIVE</text>
+
+      <!-- Main Title -->
+      <text x="0" y="268" fill="url(#titleFill)" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif" font-size="94" font-weight="800" letter-spacing="-2.5">AuthShield</text>
+
+      <!-- Animated Gradient Accent Hairline -->
+      <rect x="0" y="294" width="540" height="2.2" rx="1.1" fill="#1E293B" opacity="0.6"/>
+      <rect x="0" y="293.5" width="220" height="3.2" rx="1.6" fill="url(#accentBar)">
+        <animate attributeName="x" values="0;320;0" dur="6.5s" repeatCount="indefinite"/>
+      </rect>
+
+      <!-- Minimal Subtitle -->
+      <text x="2" y="338" fill="#94A3B8" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif" font-size="25" font-weight="400" letter-spacing="0.4">Authentication Security &amp; Threat Detection</text>
+
+      <!-- Subtle Minimal Capability Tags -->
+      <text x="2" y="378" fill="#64748B" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif" font-size="13.5" font-weight="500" letter-spacing="1.2">ARGON2ID   •   TOTP MFA   •   REAL-TIME DETECTION   •   FAIL2BAN</text>
+    </g>
+
+    <!-- Subtle Bottom Scanning Horizon Line -->
+    <rect x="0" y="517" width="1280" height="3" fill="url(#accentBar)" opacity="0.55">
+      <animate attributeName="opacity" values="0.35;0.85;0.35" dur="4.5s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+
+  <!-- Crisp outer border -->
+  <rect x="0.75" y="0.75" width="1278.5" height="518.5" rx="22" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+</svg>
