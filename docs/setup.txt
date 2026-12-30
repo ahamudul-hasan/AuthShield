@@ -56,3 +56,15 @@ TOOL 5: A TOTP LIBRARY (pyotp + qrcode Two-Factor Authentication)
    python3 -c "import pyotp; s=pyotp.random_base32(); t=pyotp.TOTP(s); c=t.now(); print('Base32 Secret:', s); print('Live 6-Digit TOTP Code:', c); print('Verification Check:', t.verify(c))"
 
 
+--------------------------------------------------------------------------------
+TOOL 6: MEDUSA (Parallel Online Login Brute-Forcer)
+--------------------------------------------------------------------------------
+1. Manual Install Command:
+   sudo apt install -y medusa
+
+
+2. Show That It Works:
+   medusa -V
+   medusa -M web-form -q
+
+

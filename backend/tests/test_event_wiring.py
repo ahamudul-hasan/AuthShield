@@ -200,3 +200,23 @@ def test_all_10_step34_actions_persist_db_events_and_fail2ban_log(client, app, t
     failregex = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} Failed login attempt for user=\S+ from \S+$")
     for line in log_lines:
         assert failregex.match(line), f"Line did not match Fail2Ban failregex: {line}"
+
+
+def test_form_encoded_login_probe_logs_failure_without_accepting_form(app):
+    """Form-encoded or malformed login probes (e.g. Medusa web-form) return 400 and record LOGIN_FAILURE."""
+    client = app.test_client()
+    res = client.post(
+        "/api/auth/login",
+        data={"username": "medusa_probe_user", "password": "SuperSecretGuess!123"},
+    )
+    assert res.status_code == 400
+    assert "required" in res.get_json()["message"].lower()
+
+    with app.app_context():
+        rows, total = query_events(event_type=EVENT_LOGIN_FAILURE, limit=10)
+        assert total == 1
+        row = rows[0]
+        assert row.details["reason"] == "form_or_malformed_login_probe"
+        assert "SuperSecretGuess" not in str(row.details)
+        assert row.attempted_identifier is not None
+

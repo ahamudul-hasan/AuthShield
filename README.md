@@ -14,7 +14,6 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon_&_SQLite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Argon2id](https://img.shields.io/badge/Hashing-Argon2id_%2B_bcrypt-10B981?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://argon2-cffi.readthedocs.io/)
-[![Tests](https://img.shields.io/badge/Tests-165_Backend_%7C_7_Frontend-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![Attack Lab](https://img.shields.io/badge/Attack_Lab-8%2F8_Passed-F59E0B?style=for-the-badge&logo=shieldsdotio&logoColor=white)](#verification--experimental-results)
 
 <br/>

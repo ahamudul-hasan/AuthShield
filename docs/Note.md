@@ -54,7 +54,7 @@ flowchart TD
 > **Definition:** An attack where someone repeatedly tries different password combinations on a login page until they find the correct password. Tools like **Hydra** automate this process.
 
 * **Execution:** Attackers test wordlists, common passwords, or systematic permutations against authentication interfaces.
-* **Exploitation Tools:** `THC-Hydra`, `Burp Suite Intruder`, custom credential stuffing scripts.
+* **Exploitation Tools:** `THC-Hydra`, custom credential stuffing scripts.
 * **Impact:** Unauthorized account takeover when weak, default, or reused passwords exist.
 
 > [!CAUTION]
@@ -152,7 +152,7 @@ flowchart TD
 | Concept | Classification | Primary Mechanism | Key Tools / Standards | Primary Countermeasure Against |
 | :--- | :---: | :--- | :--- | :--- |
 | **Weak Hashes** | 🔴 Threat | Outdated/fast hash algorithms without computational cost | John the Ripper, Hashcat | Upgrading to Argon2 / bcrypt |
-| **Brute-Force Attack** | 🔴 Threat | Rapid, automated password guessing against login endpoints | Hydra, Burp Suite | Account lockout, rate limits & MFA |
+| **Brute-Force Attack** | 🔴 Threat | Rapid, automated password guessing against login endpoints | Hydra | Account lockout, rate limits & MFA |
 | **Salted Hashing** | 🟢 Defense | Unique random seed prepended/appended to password | Cryptographic PRNG | Rainbow tables & cross-user cracking |
 | **Slow Hashing** | 🟢 Defense | Adjustable memory & CPU work factors | Argon2id, bcrypt, PBKDF2 | Offline hardware-accelerated cracking |
 | **Account Lockout** | 🟢 Defense | Threshold-based temporary suspension & request limiting | Database state, redis rate-limiter | Online automated guessing (Hydra) |

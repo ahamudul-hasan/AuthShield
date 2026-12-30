@@ -56,6 +56,10 @@ if [ -f "requirements.txt" ]; then
     pip install -r requirements.txt
     echo "[✓] Python packages installed from requirements.txt."
 fi
+if [ -f "backend/requirements.txt" ]; then
+    pip install -r backend/requirements.txt
+    echo "[✓] Backend API packages installed from backend/requirements.txt."
+fi
 
 # 5. Check / download rockyou.txt wordlist if missing
 WORDLIST_FILE="wordlists/rockyou.txt"
@@ -87,6 +91,10 @@ fi
 
 if command -v hydra >/dev/null 2>&1; then
     echo "[✓] THC-Hydra: $(hydra -h 2>&1 | head -n1)"
+fi
+
+if command -v medusa >/dev/null 2>&1; then
+    echo "[✓] Medusa: $(medusa -V 2>&1 | head -n1)"
 fi
 
 if command -v fail2ban-client >/dev/null 2>&1; then

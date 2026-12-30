@@ -172,6 +172,24 @@ def login():
     password = data.get("password", "")
 
     if not login_id or not password:
+        if request.form or (not request.is_json and request.get_data(cache=True)):
+            form_username = (request.form.get("username") or "").strip()
+            matched_user = None
+            if form_username:
+                matched_user = User.query.filter(
+                    (User.username == form_username) | (User.email == form_username.lower())
+                ).first()
+            record_security_event(
+                EVENT_LOGIN_FAILURE,
+                user_id=matched_user.id if matched_user else None,
+                username=matched_user.username if matched_user else None,
+                raw_identifier=form_username or "(malformed_payload)",
+                success=False,
+                details={
+                    "reason": "form_or_malformed_login_probe",
+                    "content_type": request.content_type or "unknown",
+                },
+            )
         return jsonify({"error": "Bad Request", "message": "Username/email and password are required."}), 400
 
     # Look up by username or email
