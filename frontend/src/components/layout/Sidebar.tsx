@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import type { ComponentType } from 'react'
+import { useAuth } from '../../hooks/useAuth'
 
 interface NavEntry {
   label: string
@@ -43,10 +44,23 @@ interface SidebarProps {
 }
 
 export function Sidebar({ open, onClose }: SidebarProps) {
-  const groups: Array<'Security Operations' | 'Account & Access'> = [
-    'Security Operations',
-    'Account & Access',
-  ]
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
+  const isAuthenticated = Boolean(user)
+
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.group === 'Security Operations') {
+      return isAdmin
+    }
+    if (item.path === '/login' || item.path === '/register') {
+      return !isAuthenticated
+    }
+    return true
+  })
+
+  const groups = (['Security Operations', 'Account & Access'] as const).filter((groupName) =>
+    visibleItems.some((item) => item.group === groupName),
+  )
 
   return (
     <>
@@ -79,7 +93,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 {groupName}
               </p>
               <div className="space-y-1">
-                {NAV_ITEMS.filter((item) => item.group === groupName).map((item) => {
+                {visibleItems.filter((item) => item.group === groupName).map((item) => {
                   const Icon = item.icon
                   return (
                     <NavLink

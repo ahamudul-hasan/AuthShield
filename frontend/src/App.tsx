@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './hooks/AuthProvider'
+import { useAuth } from './hooks/useAuth'
 import { AuthLayout } from './layouts/AuthLayout'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { AccountSecurity } from './pages/AccountSecurity'
@@ -16,6 +18,31 @@ import { ResetPassword } from './pages/ResetPassword'
 import { Settings } from './pages/Settings'
 import { UserSecurity } from './pages/UserSecurity'
 
+function HomeRedirect() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return null
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
+  return <Navigate to={user.role === 'admin' ? '/overview' : '/account-security'} replace />
+}
+
+function AdminRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return null
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
+  if (user.role !== 'admin') {
+    return <Navigate to="/account-security" replace />
+  }
+  return <>{children}</>
+}
+
 export function App() {
   return (
     <AuthProvider>
@@ -29,19 +56,75 @@ export function App() {
           </Route>
 
           <Route element={<DashboardLayout />}>
-            <Route path="/" element={<Navigate to="/overview" replace />} />
-            <Route path="/overview" element={<Overview />} />
-            <Route path="/live-monitoring" element={<LiveMonitoring />} />
-            <Route path="/alerts" element={<Alerts />} />
-            <Route path="/ip-analysis" element={<IPAnalysis />} />
-            <Route path="/user-security" element={<UserSecurity />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/audit-logs" element={<AuditLogs />} />
-            <Route path="/settings" element={<Settings />} />
+            <Route path="/" element={<HomeRedirect />} />
+            <Route
+              path="/overview"
+              element={
+                <AdminRoute>
+                  <Overview />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/live-monitoring"
+              element={
+                <AdminRoute>
+                  <LiveMonitoring />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/alerts"
+              element={
+                <AdminRoute>
+                  <Alerts />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/ip-analysis"
+              element={
+                <AdminRoute>
+                  <IPAnalysis />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/user-security"
+              element={
+                <AdminRoute>
+                  <UserSecurity />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/analytics"
+              element={
+                <AdminRoute>
+                  <Analytics />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/audit-logs"
+              element={
+                <AdminRoute>
+                  <AuditLogs />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <AdminRoute>
+                  <Settings />
+                </AdminRoute>
+              }
+            />
             <Route path="/account-security" element={<AccountSecurity />} />
           </Route>
 
-          <Route path="*" element={<Navigate to="/overview" replace />} />
+          <Route path="*" element={<HomeRedirect />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

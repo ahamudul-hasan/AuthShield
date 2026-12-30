@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../hooks/useAuth'
+import { Sidebar } from '../components/layout/Sidebar'
 import { Alerts } from '../pages/Alerts'
 import { UserSecurity } from '../pages/UserSecurity'
 import { alertsApi } from '../services/api'
@@ -140,5 +141,30 @@ describe('Alerts Filtering, Status Updates & Role Visibility (Step 7.2)', () => 
     expect(
       screen.getByText(/Normal users cannot access administrator user-management APIs/i),
     ).toBeInTheDocument()
+  })
+
+  it('shows only Account Security in the sidebar for normal users and all ops for admins', () => {
+    const { unmount } = renderWithAuth(<Sidebar open={true} onClose={vi.fn()} />, NORMAL_USER)
+    expect(screen.getByRole('link', { name: 'Account Security' })).toBeInTheDocument()
+    for (const adminLabel of [
+      'Overview',
+      'Live Monitoring',
+      'Alerts',
+      'IP Analysis',
+      'User Security',
+      'Analytics',
+      'Audit Logs',
+      'Settings',
+      'Login',
+      'Register',
+    ]) {
+      expect(screen.queryByRole('link', { name: adminLabel })).not.toBeInTheDocument()
+    }
+    unmount()
+
+    renderWithAuth(<Sidebar open={true} onClose={vi.fn()} />, ADMIN_USER)
+    expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Live Monitoring' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Account Security' })).toBeInTheDocument()
   })
 })

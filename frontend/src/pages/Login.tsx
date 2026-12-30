@@ -54,7 +54,7 @@ export function Login() {
       if (data.user) {
         setSessionState(data.user, data.session ?? null)
       }
-      navigate('/account-security')
+      navigate(data.user?.role === 'admin' ? '/overview' : '/account-security')
     } catch (err) {
       setErrorMsg(extractApiError(err, 'Login failed.').message)
     } finally {
@@ -76,7 +76,7 @@ export function Login() {
     try {
       const response = await authApi.verifyMfa({ mfa_token: mfaToken, code: cleanedCode })
       setSessionState(response.data.user, response.data.session ?? null)
-      navigate('/account-security')
+      navigate(response.data.user?.role === 'admin' ? '/overview' : '/account-security')
     } catch (err) {
       setErrorMsg(extractApiError(err, 'MFA verification failed.').message)
     } finally {
