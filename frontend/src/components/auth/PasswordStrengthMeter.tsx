@@ -9,11 +9,11 @@ interface PasswordStrengthMeterProps {
 }
 
 const SCORE_COLORS: Record<number, string> = {
-  0: 'bg-rose-500',
-  1: 'bg-orange-500',
-  2: 'bg-amber-400',
-  3: 'bg-lime-400',
-  4: 'bg-emerald-500',
+  0: 'bg-sev-critical',
+  1: 'bg-sev-high',
+  2: 'bg-sev-medium',
+  3: 'bg-accent',
+  4: 'bg-success',
 }
 
 const STRENGTH_LABELS: Record<string, string> = {
@@ -61,39 +61,42 @@ export function PasswordStrengthMeter({
   }
 
   const score = Math.max(0, Math.min(4, result.score))
-  const barColor = SCORE_COLORS[score] ?? 'bg-slate-600'
+  const barColor = SCORE_COLORS[score] ?? 'bg-muted'
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
-      <div className="flex items-center justify-between">
-        <span className="text-slate-400">Password strength</span>
-        <span className="font-medium text-slate-200">
+    <div className="space-y-2 rounded-[6px] border border-line bg-surface-subtle/60 p-3 text-[12px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted">Password strength</span>
+        <span className="font-medium text-fg">
           {STRENGTH_LABELS[result.strength] ?? result.strength}
-          {result.is_passphrase ? ' • Passphrase' : ''}
+          {result.is_passphrase ? ' · Passphrase' : ''}
         </span>
       </div>
 
-      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+      <div className="grid grid-cols-4 gap-1" aria-hidden="true">
         {[0, 1, 2, 3].map((step) => (
           <div
             key={step}
-            className={`h-1.5 rounded-full transition-colors ${
-              score > step || (score === 0 && step === 0) ? barColor : 'bg-slate-800'
+            className={`h-1.5 rounded-[4px] transition-colors duration-150 ease-out ${
+              score > step || (score === 0 && step === 0) ? barColor : 'bg-line'
             }`}
           />
         ))}
       </div>
 
       {result.errors.length > 0 && (
-        <ul className="space-y-1 text-rose-300">
+        <ul className="space-y-0.5 text-sev-critical">
           {result.errors.map((err) => (
             <li key={err}>• {err}</li>
           ))}
         </ul>
       )}
-
-      {result.errors.length === 0 && result.suggestions.length > 0 && (
-        <p className="text-slate-400">{result.suggestions[0]}</p>
+      {result.suggestions.length > 0 && result.errors.length === 0 && (
+        <ul className="space-y-0.5 text-muted">
+          {result.suggestions.map((tip) => (
+            <li key={tip}>• {tip}</li>
+          ))}
+        </ul>
       )}
     </div>
   )

@@ -8,10 +8,10 @@ interface SecurityChartCardProps {
 
 export function SecurityChartCard({ title, subtitle, children }: SecurityChartCardProps) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-950/60 p-5">
+    <section className="rounded-[10px] border border-line bg-surface p-5">
       <div className="mb-4">
-        <h2 className="text-sm font-semibold text-white">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
+        <h2 className="text-[14px] font-semibold text-fg">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-[12px] text-muted">{subtitle}</p>}
       </div>
       <div className="min-h-56">{children}</div>
     </section>

@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ToastProvider } from '../components/ui'
 import { AuthContext, type AuthContextValue } from '../hooks/useAuth'
 import { Sidebar } from '../components/layout/Sidebar'
 import { Alerts } from '../pages/Alerts'
@@ -70,9 +71,11 @@ function renderWithAuth(ui: React.ReactNode, user: User | null) {
   }
 
   return render(
-    <AuthContext.Provider value={contextValue}>
-      <MemoryRouter>{ui}</MemoryRouter>
-    </AuthContext.Provider>,
+    <ToastProvider>
+      <AuthContext.Provider value={contextValue}>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </AuthContext.Provider>
+    </ToastProvider>,
   )
 }
 
@@ -104,7 +107,7 @@ describe('Alerts Filtering, Status Updates & Role Visibility (Step 7.2)', () => 
     renderWithAuth(<Alerts />, ADMIN_USER)
 
     expect(
-      await screen.findByText('Detected 5 failed login attempts within 5 minutes.'),
+      await screen.findByText('Brute Force'),
     ).toBeInTheDocument()
 
     // Apply filters
@@ -123,8 +126,15 @@ describe('Alerts Filtering, Status Updates & Role Visibility (Step 7.2)', () => 
       })
     })
 
-    // Transition alert status to RESOLVED
-    await user.click(screen.getByRole('button', { name: 'RESOLVED' }))
+    // Click the alert row to open the Investigation Drawer
+    await user.click(screen.getByText('Brute Force'))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(
+      screen.getByText('Detected 5 failed login attempts within 5 minutes.'),
+    ).toBeInTheDocument()
+
+    // Transition alert status to Resolved
+    await user.click(screen.getByRole('button', { name: 'Resolved' }))
 
     await waitFor(() => {
       expect(alertsApi.updateAlertStatus).toHaveBeenCalledWith(101, 'RESOLVED')

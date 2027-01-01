@@ -1,17 +1,18 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Eye,
-  FileText,
-  RefreshCw,
-} from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, RefreshCw } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertBanner } from '../components/auth/AlertBanner'
-import { StatCard } from '../components/cards/StatCard'
 import { PageShell } from '../components/layout/PageShell'
-import { DataTable, type TableColumn } from '../components/tables/DataTable'
+import {
+  AccessDeniedState,
+  Button,
+  ErrorState,
+  Input,
+  LoadingState,
+  OutcomeBadge,
+  Select,
+  SkeletonRows,
+  Stat,
+} from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { adminApi, extractApiError } from '../services/api'
 import type { SecurityEvent } from '../types'
@@ -66,7 +67,7 @@ export function AuditLogs() {
   const [events, setEvents] = useState<SecurityEvent[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
-  const [selectedEvent, setSelectedEvent] = useState<SecurityEvent | null>(null)
+  const [expandedId, setExpandedId] = useState<number | null>(null)
 
   const [searchInput, setSearchInput] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
@@ -97,12 +98,8 @@ export function AuditLogs() {
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
       })
-      const incoming = response.data.events
-      setEvents(incoming)
+      setEvents(response.data.events)
       setTotal(response.data.total)
-      setSelectedEvent((prev) =>
-        prev ? (incoming.find((item) => item.id === prev.id) ?? incoming[0] ?? null) : (incoming[0] ?? null),
-      )
     } catch (err) {
       setErrorMsg(extractApiError(err, 'Failed to query audit logs.').message)
     } finally {
@@ -115,8 +112,7 @@ export function AuditLogs() {
       return
     }
     let cancelled = false
-
-    const loadInitial = async () => {
+    const load = async () => {
       try {
         const successParam =
           outcomeFilter === 'success' ? true : outcomeFilter === 'failure' ? false : undefined
@@ -131,14 +127,8 @@ export function AuditLogs() {
           offset: page * PAGE_SIZE,
         })
         if (!cancelled) {
-          const incoming = response.data.events
-          setEvents(incoming)
+          setEvents(response.data.events)
           setTotal(response.data.total)
-          setSelectedEvent((prev) =>
-            prev
-              ? (incoming.find((item) => item.id === prev.id) ?? incoming[0] ?? null)
-              : (incoming[0] ?? null),
-          )
           setErrorMsg(null)
         }
       } catch (err) {
@@ -147,8 +137,7 @@ export function AuditLogs() {
         }
       }
     }
-
-    void loadInitial()
+    void load()
     return () => {
       cancelled = true
     }
@@ -158,12 +147,9 @@ export function AuditLogs() {
     return (
       <PageShell
         title="Audit Logs"
-        description="Searchable authentication, MFA, administrative, and automated defense audit trail."
-        badge="Step 6.9"
+        description="Searchable authentication, MFA, administrative, and defense audit trail."
       >
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-6 text-sm text-slate-400">
-          Checking session status...
-        </div>
+        <LoadingState label="Checking session status…" />
       </PageShell>
     )
   }
@@ -172,22 +158,20 @@ export function AuditLogs() {
     return (
       <PageShell
         title="Audit Logs"
-        description="Searchable authentication, MFA, administrative, and automated defense audit trail."
-        badge="Step 6.9"
+        description="Searchable authentication, MFA, administrative, and defense audit trail."
       >
-        <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-6">
-          <h2 className="text-base font-semibold text-white">Administrator sign-in required</h2>
-          <p className="text-sm text-slate-400">
-            Audit logs are served from <code className="text-indigo-300">/api/events</code> and
-            require administrator authorization.
-          </p>
-          <Link
-            to="/login"
-            className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-          >
-            Sign In
-          </Link>
-        </div>
+        <AccessDeniedState
+          title="Administrator sign-in required"
+          message="Audit logs are restricted to administrators."
+          action={
+            <Link
+              to="/login"
+              className="inline-flex h-8 items-center rounded-[6px] bg-accent px-3 text-[13px] font-medium text-accent-fg hover:bg-accent-hover"
+            >
+              Sign in
+            </Link>
+          }
+        />
       </PageShell>
     )
   }
@@ -196,17 +180,15 @@ export function AuditLogs() {
     return (
       <PageShell
         title="Audit Logs"
-        description="Searchable authentication, MFA, administrative, and automated defense audit trail."
-        badge="Step 6.9"
+        description="Searchable authentication, MFA, administrative, and defense audit trail."
       >
-        <AlertBanner
-          variant="warning"
+        <AccessDeniedState
           title="Administrator Role Required"
           message={`Signed in as ${user.username} (${user.role}). Audit logs are restricted to administrators.`}
           action={
             <Link
               to="/account-security"
-              className="inline-block rounded-md border border-amber-500/40 bg-slate-900 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-slate-800"
+              className="inline-flex h-8 items-center rounded-[6px] border border-line bg-surface px-3 text-[13px] font-medium text-fg hover:bg-surface-subtle"
             >
               Go to Account Security
             </Link>
@@ -217,9 +199,14 @@ export function AuditLogs() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const hasFilters = Boolean(
-    appliedSearch || eventTypeFilter || outcomeFilter !== 'all' || appliedIp || dateFrom || dateTo,
-  )
+  const activeFilterCount = [
+    appliedSearch,
+    eventTypeFilter,
+    outcomeFilter !== 'all' ? outcomeFilter : '',
+    appliedIp,
+    dateFrom,
+    dateTo,
+  ].filter(Boolean).length
 
   const handleExportCsv = () => {
     const header = ['id', 'timestamp', 'event_type', 'username', 'source_ip', 'success']
@@ -237,140 +224,39 @@ export function AuditLogs() {
     downloadBlob('authshield_audit_logs.csv', csv, 'text/csv;charset=utf-8')
   }
 
-  const columns: TableColumn<SecurityEvent>[] = [
-    {
-      key: 'id',
-      header: 'ID',
-      render: (ev) => <span className="font-mono text-xs text-slate-400">#{ev.id}</span>,
-    },
-    {
-      key: 'timestamp',
-      header: 'Timestamp',
-      render: (ev) => <span className="text-xs text-slate-300">{formatTimestamp(ev.timestamp)}</span>,
-    },
-    {
-      key: 'event_type',
-      header: 'Event Type',
-      render: (ev) => (
-        <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs text-indigo-300">
-          {ev.event_type}
-        </span>
-      ),
-    },
-    {
-      key: 'username',
-      header: 'Account / Identifier',
-      render: (ev) => (
-        <span className="font-mono text-xs text-slate-200">
-          {ev.username ||
-            (ev.attempted_identifier ? `unknown:${ev.attempted_identifier.slice(0, 8)}` : '—')}
-        </span>
-      ),
-    },
-    {
-      key: 'source_ip',
-      header: 'IP Address',
-      render: (ev) => <span className="font-mono text-xs text-slate-300">{ev.source_ip || '—'}</span>,
-    },
-    {
-      key: 'success',
-      header: 'Outcome',
-      render: (ev) => (
-        <span
-          className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-            ev.success === true
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-              : ev.success === false
-                ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                : 'border-slate-700 bg-slate-800 text-slate-300'
-          }`}
-        >
-          {ev.success === true ? 'SUCCESS' : ev.success === false ? 'FAILURE' : 'INFO'}
-        </span>
-      ),
-    },
-    {
-      key: 'inspect',
-      header: 'Metadata',
-      render: (ev) => (
-        <button
-          type="button"
-          onClick={() => setSelectedEvent(ev)}
-          className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${
-            selectedEvent?.id === ev.id
-              ? 'border-indigo-500/50 bg-indigo-600/25 text-indigo-200'
-              : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-          }`}
-        >
-          <Eye className="h-3.5 w-3.5" />
-          <span>Inspect</span>
-        </button>
-      ),
-    },
-  ]
-
   return (
     <PageShell
       title="Audit Logs"
-      description="Search and filter immutable authentication, MFA, administrative, and defensive response events."
-      badge="Step 6.9"
+      description="Search, filter, paginate, and expand rows to inspect sanitized metadata."
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={events.length === 0}
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<Download className="h-3.5 w-3.5" />}
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export CSV</span>
-          </button>
-          <button
-            type="button"
             disabled={events.length === 0}
-            onClick={() =>
-              downloadBlob(
-                'authshield_audit_logs.json',
-                JSON.stringify(events, null, 2),
-                'application/json',
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export JSON</span>
-          </button>
-          <button
-            type="button"
-            disabled={loading}
+            Export CSV
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={loading}
+            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
             onClick={() => void fetchAuditLogs()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-        </div>
+            Refresh
+          </Button>
+        </>
       }
     >
-      {errorMsg && <AlertBanner variant="error" message={errorMsg} />}
+      {errorMsg && <ErrorState message={errorMsg} onRetry={() => void fetchAuditLogs()} />}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Matching Records"
-          value={total}
-          hint="Total rows matching query"
-          icon={<FileText className="h-4 w-4" />}
-        />
-        <StatCard
-          label="Current Page"
-          value={`${page + 1} / ${totalPages}`}
-          hint={`${events.length} record(s) displayed`}
-        />
-        <StatCard
-          label="Active Filters"
-          value={hasFilters ? 'Filtered' : 'All Records'}
-          hint="PostgreSQL indexed query"
-        />
+      <div className="grid grid-cols-3 gap-4 rounded-[10px] border border-line bg-surface px-5 py-4 divide-x divide-line">
+        <Stat label="Matching records" value={total} />
+        <Stat label="Page" value={`${page + 1} / ${totalPages}`} className="pl-5" />
+        <Stat label="Active filters" value={activeFilterCount} className="pl-5" />
       </div>
 
       <form
@@ -380,189 +266,226 @@ export function AuditLogs() {
           setAppliedSearch(searchInput.trim())
           setAppliedIp(sourceIpInput.trim())
         }}
-        className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 sm:grid-cols-2 lg:grid-cols-6"
+        className="grid gap-3 rounded-[10px] border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-6"
       >
-        <div className="space-y-1 lg:col-span-2">
-          <label htmlFor="audit-search" className="block text-xs font-medium text-slate-400">
-            Search (Username, Event, or IP)
-          </label>
-          <input
-            id="audit-search"
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search audit records..."
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+        <Input
+          id="audit-search"
+          label="Search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="Event or details…"
+        />
+        <Select
+          id="audit-event-type"
+          label="Event type"
+          value={eventTypeFilter}
+          onChange={(e) => {
+            setPage(0)
+            setEventTypeFilter(e.target.value)
+          }}
+        >
+          {EVENT_TYPE_OPTIONS.map((evt) => (
+            <option key={evt || 'all'} value={evt}>
+              {evt || 'All event types'}
+            </option>
+          ))}
+        </Select>
+        <Select
+          id="audit-outcome"
+          label="Result"
+          value={outcomeFilter}
+          onChange={(e) => {
+            setPage(0)
+            setOutcomeFilter(e.target.value as 'all' | 'success' | 'failure')
+          }}
+        >
+          <option value="all">All results</option>
+          <option value="success">Success</option>
+          <option value="failure">Failed</option>
+        </Select>
+        <Input
+          id="audit-ip"
+          label="Source IP"
+          mono
+          value={sourceIpInput}
+          onChange={(e) => setSourceIpInput(e.target.value)}
+          placeholder="e.g. 203.0.113.50"
+        />
+        <Input
+          id="audit-from"
+          label="From date"
+          type="date"
+          value={dateFrom}
+          onChange={(e) => {
+            setPage(0)
+            setDateFrom(e.target.value)
+          }}
+        />
+        <Input
+          id="audit-to"
+          label="To date"
+          type="date"
+          value={dateTo}
+          onChange={(e) => {
+            setPage(0)
+            setDateTo(e.target.value)
+          }}
+        />
 
-        <div className="space-y-1">
-          <label htmlFor="audit-event-type" className="block text-xs font-medium text-slate-400">
-            Event Type
-          </label>
-          <select
-            id="audit-event-type"
-            value={eventTypeFilter}
-            onChange={(e) => {
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-6">
+          <Button type="submit" variant="primary" size="sm">
+            Apply filters
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
               setPage(0)
-              setEventTypeFilter(e.target.value)
+              setSearchInput('')
+              setAppliedSearch('')
+              setEventTypeFilter('')
+              setOutcomeFilter('all')
+              setSourceIpInput('')
+              setAppliedIp('')
+              setDateFrom('')
+              setDateTo('')
             }}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
           >
-            {EVENT_TYPE_OPTIONS.map((opt) => (
-              <option key={opt || 'all'} value={opt}>
-                {opt || 'All event types'}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor="audit-outcome" className="block text-xs font-medium text-slate-400">
-            Outcome
-          </label>
-          <select
-            id="audit-outcome"
-            value={outcomeFilter}
-            onChange={(e) => {
-              setPage(0)
-              setOutcomeFilter(e.target.value as 'all' | 'success' | 'failure')
-            }}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="all">All outcomes</option>
-            <option value="success">Success only</option>
-            <option value="failure">Failure only</option>
-          </select>
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor="audit-date-from" className="block text-xs font-medium text-slate-400">
-            From Date
-          </label>
-          <input
-            id="audit-date-from"
-            type="date"
-            value={dateFrom}
-            onChange={(e) => {
-              setPage(0)
-              setDateFrom(e.target.value)
-            }}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor="audit-date-to" className="block text-xs font-medium text-slate-400">
-            To Date
-          </label>
-          <input
-            id="audit-date-to"
-            type="date"
-            value={dateTo}
-            onChange={(e) => {
-              setPage(0)
-              setDateTo(e.target.value)
-            }}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div className="space-y-1 lg:col-span-2">
-          <label htmlFor="audit-source-ip" className="block text-xs font-medium text-slate-400">
-            Exact Source IP
-          </label>
-          <input
-            id="audit-source-ip"
-            type="text"
-            value={sourceIpInput}
-            onChange={(e) => setSourceIpInput(e.target.value)}
-            placeholder="e.g. 203.0.113.50"
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div className="flex items-end gap-2 lg:col-span-4">
-          <button
-            type="submit"
-            className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
-          >
-            Apply Search
-          </button>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setPage(0)
-                setSearchInput('')
-                setAppliedSearch('')
-                setEventTypeFilter('')
-                setOutcomeFilter('all')
-                setSourceIpInput('')
-                setAppliedIp('')
-                setDateFrom('')
-                setDateTo('')
-              }}
-              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
-            >
-              Clear Filters
-            </button>
-          )}
+            Clear filters
+          </Button>
         </div>
       </form>
 
-      <DataTable
-        columns={columns}
-        rows={events}
-        getRowKey={(row) => row.id}
-        emptyMessage="No audit records match the current search and filters."
-      />
+      {/* Expandable audit log table */}
+      <div className="overflow-hidden rounded-[10px] border border-line bg-surface">
+        <div className="overflow-x-auto">
+          <table className="min-w-full border-collapse text-left text-[13px]">
+            <thead className="border-b border-line bg-surface-subtle/70 text-[12px] font-medium text-muted">
+              <tr>
+                <th scope="col" className="w-8 px-3 py-2.5" aria-label="Expand row" />
+                <th scope="col" className="px-3 py-2.5 whitespace-nowrap">ID</th>
+                <th scope="col" className="px-3 py-2.5 whitespace-nowrap">Time</th>
+                <th scope="col" className="px-3 py-2.5 whitespace-nowrap">Event</th>
+                <th scope="col" className="px-3 py-2.5 whitespace-nowrap">Account</th>
+                <th scope="col" className="px-3 py-2.5 whitespace-nowrap">IP</th>
+                <th scope="col" className="px-3 py-2.5 whitespace-nowrap">Result</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {loading && events.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-0">
+                    <SkeletonRows rows={6} columns={6} />
+                  </td>
+                </tr>
+              ) : events.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-[13px] text-muted">
+                    No audit records match your current filters.
+                  </td>
+                </tr>
+              ) : (
+                events.map((ev) => {
+                  const isExpanded = expandedId === ev.id
+                  return (
+                    <Fragment key={ev.id}>
+                      <tr
+                        onClick={() => setExpandedId(isExpanded ? null : ev.id)}
+                        aria-expanded={isExpanded}
+                        className={`cursor-pointer transition-colors duration-150 ease-out ${
+                          isExpanded ? 'bg-accent-soft/60' : 'hover:bg-surface-subtle/60'
+                        }`}
+                      >
+                        <td className="px-3 py-2 text-muted">
+                          {isExpanded ? (
+                            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-[12px] text-muted tabular-nums">
+                          #{ev.id}
+                        </td>
+                        <td className="px-3 py-2 text-[12px] text-muted whitespace-nowrap">
+                          {formatTimestamp(ev.timestamp)}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-[12px] font-medium text-fg whitespace-nowrap">
+                          {ev.event_type}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-[12px] text-muted whitespace-nowrap">
+                          {ev.username ||
+                            (ev.attempted_identifier
+                              ? `unknown:${ev.attempted_identifier.slice(0, 8)}`
+                              : '—')}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-[12px] text-fg whitespace-nowrap">
+                          {ev.source_ip || '—'}
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          <OutcomeBadge success={ev.success} />
+                        </td>
+                      </tr>
+                      {isExpanded && (
+                        <tr className="bg-surface-subtle/40">
+                          <td colSpan={7} className="px-6 py-4">
+                            <div className="grid gap-4 md:grid-cols-2">
+                              <dl className="space-y-1.5 text-[12px]">
+                                <div className="flex gap-2">
+                                  <dt className="w-24 shrink-0 text-muted">User agent</dt>
+                                  <dd className="break-all text-fg">{ev.user_agent || '—'}</dd>
+                                </div>
+                                <div className="flex gap-2">
+                                  <dt className="w-24 shrink-0 text-muted">Identifier hash</dt>
+                                  <dd className="break-all font-mono text-fg">
+                                    {ev.attempted_identifier || '—'}
+                                  </dd>
+                                </div>
+                              </dl>
+                              <div>
+                                <p className="mb-1 text-[11px] font-medium text-muted">Metadata</p>
+                                <pre className="max-h-48 overflow-x-auto rounded-[6px] border border-line bg-surface p-3 font-mono text-[12px] text-fg">
+                                  {JSON.stringify(ev.details ?? {}, null, 2)}
+                                </pre>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-400">
-        <span>
-          Showing {events.length === 0 ? 0 : page * PAGE_SIZE + 1}–
-          {page * PAGE_SIZE + events.length} of {total}
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={page === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            <span>Prev</span>
-          </button>
-          <button
-            type="button"
-            disabled={page + 1 >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-          >
-            <span>Next</span>
-            <ChevronRight className="h-3.5 w-3.5" />
-          </button>
+        <div className="flex items-center justify-between border-t border-line px-4 py-3 text-[12px] text-muted">
+          <span className="tabular-nums">
+            Showing {events.length} of {total} records
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page <= 0}
+              leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page + 1 >= totalPages}
+              rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+            >
+              Next
+            </Button>
+          </div>
         </div>
       </div>
-
-      {selectedEvent && (
-        <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-            <h2 className="text-sm font-semibold text-white">
-              Audit Event #{selectedEvent.id} — {selectedEvent.event_type}
-            </h2>
-            <span className="text-xs text-slate-400">
-              {formatTimestamp(selectedEvent.timestamp)}
-            </span>
-          </div>
-          <p className="text-xs text-slate-400">
-            User-Agent: <code className="text-slate-200">{selectedEvent.user_agent || '—'}</code>
-          </p>
-          <pre className="max-h-56 overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs text-indigo-200">
-            {JSON.stringify(selectedEvent.details ?? {}, null, 2)}
-          </pre>
-        </section>
-      )}
     </PageShell>
   )
 }

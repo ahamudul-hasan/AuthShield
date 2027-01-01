@@ -1,19 +1,21 @@
-import {
-  Activity,
-  Bell,
-  CheckCircle2,
-  Pause,
-  Play,
-  Radio,
-  RefreshCw,
-  XCircle,
-} from 'lucide-react'
+import { ArrowUp, Pause, Play, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertBanner } from '../components/auth/AlertBanner'
-import { StatCard } from '../components/cards/StatCard'
 import { PageShell } from '../components/layout/PageShell'
-import { DataTable, type TableColumn } from '../components/tables/DataTable'
+import {
+  AccessDeniedState,
+  Button,
+  ErrorState,
+  Input,
+  LoadingState,
+  OutcomeBadge,
+  Select,
+  SeverityBadge,
+  Stat,
+  StatusBadge,
+  Table,
+  type ColumnDef,
+} from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { useSecuritySocket } from '../hooks/useSecuritySocket'
 import { adminApi, extractApiError } from '../services/api'
@@ -36,19 +38,6 @@ const EVENT_TYPE_OPTIONS = [
   'ADMIN_ACTION',
 ]
 
-const POLL_INTERVAL_OPTIONS = [
-  { label: '2s', ms: 2000 },
-  { label: '5s', ms: 5000 },
-  { label: '10s', ms: 10000 },
-]
-
-const ALERT_BADGE_CLASSES: Record<string, string> = {
-  CRITICAL: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  HIGH: 'border-orange-500/40 bg-orange-500/15 text-orange-300',
-  MEDIUM: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  LOW: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-}
-
 function formatTimestamp(value: string | null): string {
   if (!value) {
     return '—'
@@ -62,13 +51,17 @@ export function LiveMonitoring() {
   const isAdmin = user?.role === 'admin'
 
   const [events, setEvents] = useState<SecurityEvent[]>([])
+  const [pendingEvents, setPendingEvents] = useState<SecurityEvent[]>([])
   const [total, setTotal] = useState(0)
-  const [lastPolledAt, setLastPolledAt] = useState<string | null>(null)
-  const [newEventIds, setNewEventIds] = useState<Set<number>>(() => new Set())
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null)
+  const [highlightedKeys, setHighlightedKeys] = useState<Set<string | number>>(() => new Set())
   const seenIdsRef = useRef<Set<number> | null>(null)
+  const highlightTimersRef = useRef<Map<number, number>>(new Map())
 
-  const [pollingEnabled, setPollingEnabled] = useState(true)
-  const [pollIntervalMs, setPollIntervalMs] = useState(3000)
+  const tableContainerRef = useRef<HTMLDivElement>(null)
+  const [isScrolled, setIsScrolled] = useState(false)
+
+  const [paused, setPaused] = useState(false)
   const [eventTypeFilter, setEventTypeFilter] = useState('')
   const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'failure' | 'success'>('all')
   const [sourceIpInput, setSourceIpInput] = useState('')
@@ -76,6 +69,67 @@ export function LiveMonitoring() {
 
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const markHighlighted = useCallback((id: number) => {
+    setHighlightedKeys((prev) => {
+      const next = new Set(prev)
+      next.add(id)
+      return next
+    })
+    const existing = highlightTimersRef.current.get(id)
+    if (existing !== undefined) {
+      window.clearTimeout(existing)
+    }
+    const timer = window.setTimeout(() => {
+      highlightTimersRef.current.delete(id)
+      setHighlightedKeys((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
+    }, 2000)
+    highlightTimersRef.current.set(id, timer)
+  }, [])
+
+  useEffect(() => {
+    const timers = highlightTimersRef.current
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer))
+      timers.clear()
+    }
+  }, [])
+
+  useEffect(() => {
+    const onScroll = () => {
+      const el = tableContainerRef.current
+      if (!el) {
+        return
+      }
+      const rect = el.getBoundingClientRect()
+      setIsScrolled(rect.top < 60)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const matchesFilters = useCallback(
+    (incoming: SecurityEvent) => {
+      if (eventTypeFilter && incoming.event_type !== eventTypeFilter) {
+        return false
+      }
+      if (appliedIpFilter && incoming.source_ip !== appliedIpFilter) {
+        return false
+      }
+      if (outcomeFilter === 'failure' && incoming.success !== false) {
+        return false
+      }
+      if (outcomeFilter === 'success' && incoming.success !== true) {
+        return false
+      }
+      return true
+    },
+    [eventTypeFilter, appliedIpFilter, outcomeFilter],
+  )
 
   const fetchEvents = useCallback(
     async (manual = false) => {
@@ -98,112 +152,142 @@ export function LiveMonitoring() {
         })
         const incoming = response.data.events
         if (seenIdsRef.current !== null) {
-          const fresh = new Set<number>()
           for (const item of incoming) {
             if (!seenIdsRef.current.has(item.id)) {
-              fresh.add(item.id)
+              markHighlighted(item.id)
             }
           }
-          setNewEventIds(fresh)
         }
         seenIdsRef.current = new Set(incoming.map((item) => item.id))
         setEvents(incoming)
+        setPendingEvents([])
         setTotal(response.data.total)
-        setLastPolledAt(response.data.server_time ?? new Date().toISOString())
+        setLastUpdatedAt(response.data.server_time ?? new Date().toISOString())
         setErrorMsg(null)
       } catch (err) {
-        setErrorMsg(extractApiError(err, 'Failed to poll live security events.').message)
+        setErrorMsg(extractApiError(err, 'Failed to load live security events.').message)
       } finally {
         if (manual) {
           setLoading(false)
         }
       }
     },
-    [eventTypeFilter, outcomeFilter, appliedIpFilter],
+    [eventTypeFilter, outcomeFilter, appliedIpFilter, markHighlighted],
   )
 
   const handleLiveEvent = useCallback(
     (incoming: SecurityEvent) => {
-      if (eventTypeFilter && incoming.event_type !== eventTypeFilter) {
+      if (!matchesFilters(incoming)) {
         return
       }
-      if (appliedIpFilter && incoming.source_ip !== appliedIpFilter) {
+      if (incoming.id != null && seenIdsRef.current?.has(incoming.id)) {
         return
       }
-      if (outcomeFilter === 'failure' && incoming.success !== false) {
-        return
-      }
-      if (outcomeFilter === 'success' && incoming.success !== true) {
-        return
-      }
-
-      setEvents((prev) => {
-        if (incoming.id != null && prev.some((item) => item.id === incoming.id)) {
-          return prev
-        }
-        return [incoming, ...prev].slice(0, 50)
-      })
       if (incoming.id != null) {
         seenIdsRef.current?.add(incoming.id)
-        setNewEventIds((prev) => new Set(prev).add(incoming.id))
       }
       setTotal((prev) => prev + 1)
-      setLastPolledAt(incoming.timestamp ?? new Date().toISOString())
+      setLastUpdatedAt(incoming.timestamp ?? new Date().toISOString())
+
+      if (isScrolled) {
+        setPendingEvents((prev) => [incoming, ...prev])
+        return
+      }
+
+      setEvents((prev) => [incoming, ...prev].slice(0, 50))
+      if (incoming.id != null) {
+        markHighlighted(incoming.id)
+      }
     },
-    [eventTypeFilter, appliedIpFilter, outcomeFilter],
+    [matchesFilters, isScrolled, markHighlighted],
   )
 
-  const handleReconnectSync = useCallback(() => {
-    void fetchEvents(false)
-  }, [fetchEvents])
-
   const socketStatus = useSecuritySocket({
-    enabled: isAdmin && pollingEnabled,
+    enabled: isAdmin && !paused,
     onEvent: handleLiveEvent,
-    onReconnectSync: handleReconnectSync,
+    onReconnectSync: () => {
+      void fetchEvents(false)
+    },
   })
 
+  // Initial load on mount / filter change
   useEffect(() => {
     if (!isAdmin) {
       return
     }
     let cancelled = false
-
-    const pollOnce = async () => {
-      if (!cancelled) {
-        await fetchEvents(false)
+    const load = async () => {
+      try {
+        const successParam =
+          outcomeFilter === 'failure'
+            ? false
+            : outcomeFilter === 'success'
+              ? true
+              : undefined
+        const response = await adminApi.listEvents({
+          event_type: eventTypeFilter || undefined,
+          source_ip: appliedIpFilter || undefined,
+          success: successParam,
+          limit: 50,
+        })
+        if (!cancelled) {
+          const incoming = response.data.events
+          seenIdsRef.current = new Set(incoming.map((item) => item.id))
+          setEvents(incoming)
+          setPendingEvents([])
+          setTotal(response.data.total)
+          setLastUpdatedAt(response.data.server_time ?? new Date().toISOString())
+          setErrorMsg(null)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMsg(extractApiError(err, 'Failed to load live security events.').message)
+        }
       }
     }
-
-    void pollOnce()
-    if (!pollingEnabled) {
-      return () => {
-        cancelled = true
-      }
-    }
-
-    // Keep REST polling active as fallback (and slower periodic sync when WebSocket is connected)
-    const effectiveInterval = socketStatus === 'connected' ? Math.max(pollIntervalMs, 15000) : pollIntervalMs
-    const timer = window.setInterval(() => {
-      void pollOnce()
-    }, effectiveInterval)
-
+    void load()
     return () => {
       cancelled = true
-      window.clearInterval(timer)
     }
-  }, [isAdmin, pollingEnabled, pollIntervalMs, socketStatus, fetchEvents])
+  }, [isAdmin, eventTypeFilter, outcomeFilter, appliedIpFilter])
+
+  // Fallback polling ONLY when WebSocket is not connected (avoids burning API rate limits)
+  useEffect(() => {
+    if (!isAdmin || paused || socketStatus === 'connected') {
+      return
+    }
+    const timer = window.setInterval(() => {
+      void fetchEvents(false)
+    }, 10000)
+    return () => window.clearInterval(timer)
+  }, [isAdmin, paused, socketStatus, fetchEvents])
+
+  const flushPendingEvents = () => {
+    if (pendingEvents.length === 0) {
+      return
+    }
+    const queued = [...pendingEvents]
+    setPendingEvents([])
+    setEvents((prev) => {
+      const existing = new Set(prev.map((item) => item.id))
+      const fresh = queued.filter((item) => !existing.has(item.id))
+      fresh.forEach((item) => {
+        if (item.id != null) {
+          markHighlighted(item.id)
+        }
+      })
+      return [...fresh, ...prev].slice(0, 50)
+    })
+    tableContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   if (authLoading) {
     return (
       <PageShell
         title="Live Monitoring"
-        description="Real-time security event feed via REST API polling."
-        badge="Step 6.5"
+        description="Real-time stream of authentication and defense events."
       >
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-6 text-sm text-slate-400">
-          Checking session status...
-        </div>
+        <LoadingState label="Checking session status…" />
       </PageShell>
     )
   }
@@ -212,22 +296,20 @@ export function LiveMonitoring() {
     return (
       <PageShell
         title="Live Monitoring"
-        description="Real-time security event feed via REST API polling."
-        badge="Step 6.5"
+        description="Real-time stream of authentication and defense events."
       >
-        <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-6">
-          <h2 className="text-base font-semibold text-white">Administrator sign-in required</h2>
-          <p className="text-sm text-slate-400">
-            Live event monitoring streams data from <code className="text-indigo-300">/api/events</code>.
-            Please sign in with an administrator account to observe incoming activity.
-          </p>
-          <Link
-            to="/login"
-            className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-          >
-            Sign In
-          </Link>
-        </div>
+        <AccessDeniedState
+          title="Administrator sign-in required"
+          message="Live event monitoring is restricted to administrators."
+          action={
+            <Link
+              to="/login"
+              className="inline-flex h-8 items-center rounded-[6px] bg-accent px-3 text-[13px] font-medium text-accent-fg hover:bg-accent-hover"
+            >
+              Sign in
+            </Link>
+          }
+        />
       </PageShell>
     )
   }
@@ -236,17 +318,15 @@ export function LiveMonitoring() {
     return (
       <PageShell
         title="Live Monitoring"
-        description="Real-time security event feed via REST API polling."
-        badge="Step 6.5"
+        description="Real-time stream of authentication and defense events."
       >
-        <AlertBanner
-          variant="warning"
+        <AccessDeniedState
           title="Administrator Role Required"
           message={`Signed in as ${user.username} (${user.role}). Live event monitoring is restricted to administrators.`}
           action={
             <Link
               to="/account-security"
-              className="inline-block rounded-md border border-amber-500/40 bg-slate-900 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-slate-800"
+              className="inline-flex h-8 items-center rounded-[6px] border border-line bg-surface px-3 text-[13px] font-medium text-fg hover:bg-surface-subtle"
             >
               Go to Account Security
             </Link>
@@ -260,35 +340,36 @@ export function LiveMonitoring() {
   const successCount = events.filter((e) => e.success === true).length
   const linkedAlertCount = events.filter((e) => Boolean(e.related_alert)).length
 
-  const columns: TableColumn<SecurityEvent>[] = [
+  const feedStatusBadge = paused ? (
+    <StatusBadge label="Paused" tone="neutral" icon="clock" />
+  ) : socketStatus === 'connected' ? (
+    <StatusBadge label="Live" tone="success" icon="dot" />
+  ) : socketStatus === 'reconnecting' ? (
+    <StatusBadge label="Reconnecting" tone="medium" icon="clock" />
+  ) : (
+    <StatusBadge label="Polling" tone="accent" icon="clock" />
+  )
+
+  const columns: ColumnDef<SecurityEvent>[] = [
     {
       key: 'timestamp',
-      header: 'Timestamp',
+      header: 'Time',
       render: (event) => (
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-300">{formatTimestamp(event.timestamp)}</span>
-          {newEventIds.has(event.id) && (
-            <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
-              NEW
-            </span>
-          )}
-        </div>
+        <span className="text-[12px] text-muted">{formatTimestamp(event.timestamp)}</span>
       ),
     },
     {
       key: 'event_type',
-      header: 'Event Type',
+      header: 'Event',
       render: (event) => (
-        <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs text-indigo-300">
-          {event.event_type}
-        </span>
+        <span className="font-mono text-[12px] font-medium text-fg">{event.event_type}</span>
       ),
     },
     {
       key: 'account',
-      header: 'Account / Identifier',
+      header: 'Account',
       render: (event) => (
-        <span className="font-mono text-xs text-slate-200">
+        <span className="font-mono text-[12px] text-muted">
           {event.username ||
             (event.attempted_identifier
               ? `unknown:${event.attempted_identifier.slice(0, 8)}`
@@ -298,46 +379,27 @@ export function LiveMonitoring() {
     },
     {
       key: 'source_ip',
-      header: 'Source IP',
+      header: 'IP',
       render: (event) => (
-        <span className="font-mono text-xs text-slate-300">{event.source_ip || '—'}</span>
+        <span className="font-mono text-[12px] text-fg">{event.source_ip || '—'}</span>
       ),
     },
     {
       key: 'outcome',
-      header: 'Outcome',
-      render: (event) => (
-        <span
-          className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-            event.success === true
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-              : event.success === false
-                ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                : 'border-slate-700 bg-slate-800 text-slate-300'
-          }`}
-        >
-          {event.success === true ? 'SUCCESS' : event.success === false ? 'FAILURE' : 'INFO'}
-        </span>
-      ),
+      header: 'Result',
+      render: (event) => <OutcomeBadge success={event.success} />,
     },
     {
       key: 'related_alert',
-      header: 'Related Alert',
+      header: 'Related alert',
       render: (event) =>
         event.related_alert ? (
-          <Link
-            to="/alerts"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition hover:opacity-80 ${
-              ALERT_BADGE_CLASSES[event.related_alert.severity] ??
-              'border-slate-700 bg-slate-800 text-slate-300'
-            }`}
-          >
-            <span>#{event.related_alert.id}</span>
-            <span>•</span>
-            <span>{event.related_alert.alert_type}</span>
+          <Link to="/alerts" className="inline-flex items-center gap-1.5 hover:opacity-85">
+            <SeverityBadge severity={event.related_alert.severity} />
+            <span className="font-mono text-[12px] text-accent">#{event.related_alert.id}</span>
           </Link>
         ) : (
-          <span className="text-xs text-slate-500">—</span>
+          <span className="text-[12px] text-muted">—</span>
         ),
     },
   ]
@@ -346,198 +408,140 @@ export function LiveMonitoring() {
     <PageShell
       title="Live Monitoring"
       description={
-        lastPolledAt
-          ? `${
-              !pollingEnabled
-                ? 'Live updates paused'
-                : socketStatus === 'connected'
-                  ? 'WebSocket connected (live push + REST fallback)'
-                  : `REST polling fallback (${pollIntervalMs / 1000}s)`
-            } • Last update ${formatTimestamp(lastPolledAt)}`
-          : 'Connecting to live security event stream...'
-      }
-      badge={
-        !pollingEnabled
-          ? 'Paused'
-          : socketStatus === 'connected'
-            ? 'WebSocket Live'
-            : 'REST Fallback'
+        lastUpdatedAt
+          ? `Last update ${formatTimestamp(lastUpdatedAt)}`
+          : 'Connecting to live security event stream…'
       }
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPollingEnabled((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-              pollingEnabled
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-            }`}
+        <>
+          {feedStatusBadge}
+          <Button
+            variant={paused ? 'primary' : 'secondary'}
+            size="sm"
+            leftIcon={paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            onClick={() => setPaused((prev) => !prev)}
           >
-            {pollingEnabled ? (
-              <>
-                <Pause className="h-3.5 w-3.5" />
-                <span>Pause Feed</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-3.5 w-3.5" />
-                <span>Resume Feed</span>
-              </>
-            )}
-          </button>
-
-          <div className="flex rounded-lg border border-slate-800 bg-slate-950 p-0.5">
-            {POLL_INTERVAL_OPTIONS.map((option) => (
-              <button
-                key={option.ms}
-                type="button"
-                onClick={() => setPollIntervalMs(option.ms)}
-                className={`rounded-md px-2 py-1 text-xs font-medium transition ${
-                  pollIntervalMs === option.ms
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            disabled={loading}
+            {paused ? 'Resume' : 'Pause'}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={loading}
+            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
             onClick={() => void fetchEvents(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-        </div>
+            Refresh
+          </Button>
+        </>
       }
     >
-      {errorMsg && <AlertBanner variant="error" title="Polling Error" message={errorMsg} />}
+      {errorMsg && <ErrorState message={errorMsg} onRetry={() => void fetchEvents(true)} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Matching Events"
-          value={total}
-          hint="Total matching records in DB"
-          icon={<Radio className="h-4 w-4" />}
-        />
-        <StatCard
-          label="Failures (Feed)"
+      <div className="grid grid-cols-2 gap-4 rounded-[10px] border border-line bg-surface px-5 py-4 lg:grid-cols-4 lg:divide-x lg:divide-line">
+        <Stat label="Matching events" value={total} />
+        <Stat
+          label="Failures in feed"
           value={failureCount}
-          hint="Latest 50 polled events"
-          tone={failureCount > 0 ? 'danger' : 'default'}
-          icon={<XCircle className="h-4 w-4" />}
+          tone={failureCount > 0 ? 'critical' : 'default'}
+          className="lg:pl-5"
         />
-        <StatCard
-          label="Successes (Feed)"
+        <Stat
+          label="Successes in feed"
           value={successCount}
-          hint="Latest 50 polled events"
           tone="success"
-          icon={<CheckCircle2 className="h-4 w-4" />}
+          className="lg:pl-5"
         />
-        <StatCard
-          label="Linked Alerts"
+        <Stat
+          label="Linked alerts"
           value={linkedAlertCount}
-          hint="Events correlated to alerts"
-          tone={linkedAlertCount > 0 ? 'warning' : 'default'}
-          icon={<Bell className="h-4 w-4" />}
+          tone={linkedAlertCount > 0 ? 'medium' : 'default'}
+          className="lg:pl-5"
         />
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-        <div className="space-y-1">
-          <label htmlFor="live-event-type" className="block text-xs font-medium text-slate-400">
-            Event Type
-          </label>
-          <select
-            id="live-event-type"
-            value={eventTypeFilter}
-            onChange={(e) => setEventTypeFilter(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
-          >
-            {EVENT_TYPE_OPTIONS.map((opt) => (
-              <option key={opt || 'all'} value={opt}>
-                {opt || 'All event types'}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor="live-outcome" className="block text-xs font-medium text-slate-400">
-            Outcome
-          </label>
-          <select
-            id="live-outcome"
-            value={outcomeFilter}
-            onChange={(e) =>
-              setOutcomeFilter(e.target.value as 'all' | 'failure' | 'success')
-            }
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="all">All outcomes</option>
-            <option value="failure">Failures only</option>
-            <option value="success">Successes only</option>
-          </select>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            setAppliedIpFilter(sourceIpInput.trim())
-          }}
-          className="flex flex-wrap items-end gap-2"
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          setAppliedIpFilter(sourceIpInput.trim())
+        }}
+        className="grid gap-3 rounded-[10px] border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <Select
+          id="live-event-type"
+          label="Event type"
+          value={eventTypeFilter}
+          onChange={(e) => setEventTypeFilter(e.target.value)}
         >
-          <div className="space-y-1">
-            <label htmlFor="live-source-ip" className="block text-xs font-medium text-slate-400">
-              Source IP
-            </label>
-            <input
-              id="live-source-ip"
-              type="text"
-              value={sourceIpInput}
-              onChange={(e) => setSourceIpInput(e.target.value)}
-              placeholder="e.g. 203.0.113.50"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
-          >
-            Filter IP
-          </button>
-          {(eventTypeFilter || outcomeFilter !== 'all' || appliedIpFilter) && (
-            <button
-              type="button"
-              onClick={() => {
-                setEventTypeFilter('')
-                setOutcomeFilter('all')
-                setSourceIpInput('')
-                setAppliedIpFilter('')
-              }}
-              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
-            >
-              Reset
-            </button>
-          )}
-        </form>
-      </div>
+          {EVENT_TYPE_OPTIONS.map((evt) => (
+            <option key={evt || 'all'} value={evt}>
+              {evt || 'All event types'}
+            </option>
+          ))}
+        </Select>
 
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <Activity className="h-3.5 w-3.5 text-indigo-400" />
-          <span>Showing newest {events.length} security event(s)</span>
+        <Select
+          id="live-outcome"
+          label="Result"
+          value={outcomeFilter}
+          onChange={(e) => setOutcomeFilter(e.target.value as 'all' | 'failure' | 'success')}
+        >
+          <option value="all">All results</option>
+          <option value="failure">Failures only</option>
+          <option value="success">Successes only</option>
+        </Select>
+
+        <Input
+          id="live-ip"
+          label="Source IP"
+          mono
+          value={sourceIpInput}
+          onChange={(e) => setSourceIpInput(e.target.value)}
+          placeholder="e.g. 203.0.113.50"
+        />
+
+        <div className="flex items-end gap-2">
+          <Button type="submit" variant="primary" className="flex-1">
+            Apply
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setEventTypeFilter('')
+              setOutcomeFilter('all')
+              setSourceIpInput('')
+              setAppliedIpFilter('')
+            }}
+          >
+            Reset
+          </Button>
         </div>
-        <DataTable
+      </form>
+
+      {pendingEvents.length > 0 && (
+        <div className="sticky top-16 z-10 flex justify-center">
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<ArrowUp className="h-3.5 w-3.5" />}
+            onClick={flushPendingEvents}
+            className="shadow-[var(--shadow-overlay)]"
+          >
+            {pendingEvents.length} new {pendingEvents.length === 1 ? 'event' : 'events'}
+          </Button>
+        </div>
+      )}
+
+      <div ref={tableContainerRef}>
+        <Table
+          caption="Live authentication and security event feed"
           columns={columns}
           rows={events}
-          getRowKey={(event) => event.id}
-          emptyMessage="No security events match the active filters."
+          getRowKey={(row) => row.id}
+          loading={loading && events.length === 0}
+          dense
+          highlightedKeys={highlightedKeys}
+          emptyMessage="No security events match your current filters."
         />
       </div>
     </PageShell>

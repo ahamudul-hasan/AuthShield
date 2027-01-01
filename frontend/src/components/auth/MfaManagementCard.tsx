@@ -1,7 +1,8 @@
-import { Check, Copy, KeyRound, QrCode, RefreshCw, ShieldCheck, ShieldOff } from 'lucide-react'
+import { Check, Copy, Download, RefreshCw, ShieldCheck, ShieldOff } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { authApi, extractApiError } from '../../services/api'
 import type { MfaSetupResponse, User } from '../../types'
+import { Button, ConfirmModal, Input, StatusBadge, useToast } from '../ui'
 import { AlertBanner } from './AlertBanner'
 
 interface MfaManagementCardProps {
@@ -17,6 +18,8 @@ export function MfaManagementCard({
   remainingCodes,
   onRefreshCodesCount,
 }: MfaManagementCardProps) {
+  const { pushToast } = useToast()
+
   const [setupPassword, setSetupPassword] = useState('')
   const [setupData, setSetupData] = useState<MfaSetupResponse | null>(null)
   const [confirmCode, setConfirmCode] = useState('')
@@ -29,6 +32,7 @@ export function MfaManagementCard({
   const [regenPassword, setRegenPassword] = useState('')
   const [disablePassword, setDisablePassword] = useState('')
   const [disableCode, setDisableCode] = useState('')
+  const [confirmDisableOpen, setConfirmDisableOpen] = useState(false)
 
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -48,6 +52,23 @@ export function MfaManagementCard({
       // Clipboard API unavailable in headless/non-HTTPS environments
     }
   }, [])
+
+  const downloadRecoveryCodes = () => {
+    const content = [
+      `AuthShield Recovery Codes (${user.username})`,
+      'Each code can only be used once. Store them in a safe place.',
+      '',
+      ...recoveryCodes,
+      '',
+    ].join('\n')
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `authshield-recovery-codes-${user.username}.txt`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
 
   useEffect(() => {
     if (user.mfa_enabled) {
@@ -105,6 +126,7 @@ export function MfaManagementCard({
       setRecoveryCodes(response.data.recovery_codes)
       setRecoveryWarning(response.data.warning ?? null)
       setSuccessMsg(response.data.message)
+      pushToast({ variant: 'success', title: 'MFA enabled', description: 'Save your recovery codes.' })
       await onMfaChanged()
       await onRefreshCodesCount()
     } catch (err) {
@@ -134,6 +156,7 @@ export function MfaManagementCard({
       setRecoveryCodes(response.data.recovery_codes)
       setRecoveryWarning(response.data.warning ?? null)
       setSuccessMsg(response.data.message)
+      pushToast({ variant: 'success', title: 'Recovery codes regenerated' })
       await onRefreshCodesCount()
     } catch (err) {
       setErrorMsg(extractApiError(err, 'Failed to regenerate recovery codes.').message)
@@ -142,7 +165,7 @@ export function MfaManagementCard({
     }
   }
 
-  const handleDisableMfa = async (e: FormEvent) => {
+  const handleRequestDisableMfa = (e: FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
     setSuccessMsg(null)
@@ -152,7 +175,11 @@ export function MfaManagementCard({
       setErrorMsg('Enter both your password and current 6-digit MFA code to disable MFA.')
       return
     }
+    setConfirmDisableOpen(true)
+  }
 
+  const handleConfirmDisableMfa = async () => {
+    const cleanedCode = disableCode.replace(/\s+/g, '')
     setBusy(true)
     try {
       const response = await authApi.disableMfa({
@@ -164,9 +191,13 @@ export function MfaManagementCard({
       setDisableCode('')
       setRecoveryCodes([])
       setRecoveryWarning(null)
+      setConfirmDisableOpen(false)
       setSuccessMsg(response.data.message)
+      pushToast({ variant: 'warning', title: 'MFA disabled', description: 'Other sessions were revoked.' })
       await onMfaChanged()
+      await onRefreshCodesCount()
     } catch (err) {
+      setConfirmDisableOpen(false)
       setErrorMsg(extractApiError(err, 'Failed to disable MFA.').message)
     } finally {
       setBusy(false)
@@ -174,69 +205,72 @@ export function MfaManagementCard({
   }
 
   return (
-    <section className="space-y-5 rounded-xl border border-slate-800 bg-slate-950/60 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-        <div className="flex items-center gap-3">
-          <div
-            className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-              user.mfa_enabled
-                ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
-                : 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30'
-            }`}
-          >
-            {user.mfa_enabled ? (
-              <ShieldCheck className="h-5 w-5" />
-            ) : (
-              <QrCode className="h-5 w-5" />
-            )}
-          </div>
+    <section className="space-y-5 rounded-[10px] border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <div className="flex items-center gap-2.5">
+          {user.mfa_enabled ? (
+            <ShieldCheck className="h-5 w-5 text-success" aria-hidden="true" />
+          ) : (
+            <ShieldOff className="h-5 w-5 text-sev-medium" aria-hidden="true" />
+          )}
           <div>
-            <h2 className="text-base font-semibold text-white">
-              Multi-Factor Authentication (TOTP) & Recovery Codes
-            </h2>
-            <p className="text-xs text-slate-400">
-              {user.mfa_enabled
-                ? `MFA active${remainingCodes !== null ? ` • ${remainingCodes} unused backup code(s)` : ''}`
-                : 'Protect your account with an authenticator app and one-time backup codes.'}
+            <h2 className="text-[16px] font-semibold text-fg">Two-factor authentication (TOTP)</h2>
+            <p className="text-[12px] text-muted">
+              Protect your account with rotating 6-digit authenticator codes and backup recovery codes.
             </p>
           </div>
         </div>
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+
+        <StatusBadge
+          label={
             user.mfa_enabled
-              ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
-              : 'border border-amber-500/30 bg-amber-500/15 text-amber-300'
-          }`}
-        >
-          {user.mfa_enabled ? 'Enabled' : 'Not Enabled'}
-        </span>
+              ? `Enabled${remainingCodes !== null ? ` · ${remainingCodes} backup codes` : ''}`
+              : 'Not enabled'
+          }
+          tone={user.mfa_enabled ? 'success' : 'medium'}
+          icon={user.mfa_enabled ? 'mfa-on' : 'mfa-off'}
+        />
       </div>
 
       {errorMsg && <AlertBanner variant="error" message={errorMsg} />}
       {successMsg && <AlertBanner variant="success" message={successMsg} />}
 
       {recoveryCodes.length > 0 && (
-        <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4">
+        <div className="space-y-3 rounded-[10px] border border-sev-medium-border bg-sev-medium-bg p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-amber-200">
-              <KeyRound className="h-4 w-4 text-amber-400" />
-              <span>One-Time Backup Recovery Codes</span>
+            <div>
+              <p className="text-[13px] font-semibold text-fg">
+                Save your one-time recovery codes
+              </p>
+              <p className="text-[12px] text-muted">
+                These codes are shown only once. Store them safely offline.
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void copyText(recoveryCodes.join('\n'), 'codes')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-slate-900 px-2.5 py-1 text-xs text-amber-200 hover:bg-slate-800"
-            >
-              {copiedCodes ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copiedCodes ? 'Copied' : 'Copy All'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={copiedCodes ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+                onClick={() => void copyText(recoveryCodes.join('\n'), 'codes')}
+              >
+                {copiedCodes ? 'Copied' : 'Copy all'}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<Download className="h-3.5 w-3.5" />}
+                onClick={downloadRecoveryCodes}
+              >
+                Download
+              </Button>
+            </div>
           </div>
-          {recoveryWarning && <p className="text-xs text-amber-300">{recoveryWarning}</p>}
+          {recoveryWarning && <p className="text-[12px] text-sev-medium">{recoveryWarning}</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {recoveryCodes.map((code) => (
               <code
                 key={code}
-                className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-center font-mono text-xs text-white"
+                className="rounded-[6px] border border-line bg-surface px-2.5 py-1.5 text-center font-mono text-[12px] text-fg"
               >
                 {code}
               </code>
@@ -247,53 +281,48 @@ export function MfaManagementCard({
 
       {!user.mfa_enabled && !setupData && (
         <form onSubmit={handleStartSetup} className="max-w-md space-y-3" noValidate>
-          <p className="text-xs text-slate-300">
-            Re-enter your password to generate a TOTP secret and enrollment QR code.
+          <p className="text-[13px] text-muted">
+            Re-enter your current password to generate a TOTP secret and enrollment QR code.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="password"
-              value={setupPassword}
-              onChange={(e) => setSetupPassword(e.target.value)}
-              placeholder="Current password"
-              aria-label="Password to start MFA setup"
-              className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
-            >
-              {busy ? 'Generating...' : 'Setup MFA'}
-            </button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <Input
+                type="password"
+                value={setupPassword}
+                onChange={(e) => setSetupPassword(e.target.value)}
+                placeholder="Current password"
+                aria-label="Password to start MFA setup"
+              />
+            </div>
+            <Button type="submit" variant="primary" loading={busy}>
+              Setup MFA
+            </Button>
           </div>
         </form>
       )}
 
       {!user.mfa_enabled && setupData && (
         <div className="grid gap-6 md:grid-cols-2">
-          <div className="flex flex-col items-center justify-center space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <div className="flex flex-col items-center justify-center space-y-3 rounded-[10px] border border-line bg-surface-subtle/50 p-4">
             <img
               src={setupData.qr_code}
               alt="TOTP MFA QR Code"
-              className="h-44 w-44 rounded-lg bg-white p-2"
+              className="h-44 w-44 rounded-[8px] border border-line bg-white p-2"
             />
             <div className="w-full space-y-1 text-center">
-              <p className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
-                Manual Setup Key
-              </p>
+              <p className="text-[11px] font-medium text-muted">Manual setup key</p>
               <div className="flex items-center justify-center gap-2">
-                <code className="rounded bg-slate-950 px-2.5 py-1 font-mono text-xs text-indigo-300">
+                <code className="rounded-[6px] border border-line bg-surface px-2.5 py-1 font-mono text-[12px] text-fg">
                   {setupData.secret}
                 </code>
                 <button
                   type="button"
                   onClick={() => void copyText(setupData.secret, 'secret')}
-                  className="rounded border border-slate-700 p-1 text-slate-300 hover:bg-slate-800"
+                  className="rounded-[6px] border border-line bg-surface p-1.5 text-muted hover:bg-surface-subtle hover:text-fg"
                   aria-label="Copy secret key"
                 >
                   {copiedSecret ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-success" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -304,121 +333,117 @@ export function MfaManagementCard({
 
           <form onSubmit={handleConfirmEnable} className="space-y-4" noValidate>
             <div>
-              <h3 className="text-sm font-semibold text-white">Verify Authenticator App</h3>
-              <p className="mt-1 text-xs text-slate-400">{setupData.message}</p>
+              <h3 className="text-[14px] font-semibold text-fg">Verify authenticator app</h3>
+              <p className="mt-1 text-[12px] text-muted">{setupData.message}</p>
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="mfa-confirm-code" className="block text-xs font-medium text-slate-300">
-                6-Digit Confirmation Code
-              </label>
-              <input
-                id="mfa-confirm-code"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={confirmCode}
-                onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="123456"
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-base tracking-widest text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
+            <Input
+              id="mfa-confirm-code"
+              label="6-Digit Confirmation Code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              mono
+              value={confirmCode}
+              onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="000000"
+              className="text-center text-[18px] tracking-[0.3em]"
+            />
             <div className="flex items-center gap-2">
-              <button
-                type="submit"
-                disabled={busy}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:opacity-50"
-              >
-                {busy ? 'Enabling...' : 'Enable MFA'}
-              </button>
-              <button
+              <Button type="submit" variant="primary" loading={busy}>
+                Enable MFA
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={() => {
                   setSetupData(null)
                   setConfirmCode('')
                   setErrorMsg(null)
                 }}
-                className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         </div>
       )}
 
       {user.mfa_enabled && (
-        <div className="grid gap-6 pt-1 md:grid-cols-2">
+        <div className="grid gap-5 pt-1 md:grid-cols-2">
           <form
             onSubmit={handleRegenerateCodes}
-            className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/50 p-4"
+            className="space-y-3 rounded-[10px] border border-line bg-surface-subtle/40 p-4"
             noValidate
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <RefreshCw className="h-4 w-4 text-indigo-400" />
-              <span>Regenerate Recovery Codes</span>
+            <div className="flex items-center gap-2 text-[14px] font-semibold text-fg">
+              <RefreshCw className="h-4 w-4 text-accent" aria-hidden="true" />
+              <span>Regenerate recovery codes</span>
             </div>
-            <p className="text-xs text-slate-400">
-              Invalidates all previously generated codes and issues 8 fresh one-time backup codes.
+            <p className="text-[12px] text-muted">
+              Invalidates previous codes and issues 8 fresh one-time backup codes.
             </p>
-            <input
+            <Input
               type="password"
               value={regenPassword}
               onChange={(e) => setRegenPassword(e.target.value)}
               placeholder="Confirm current password"
               aria-label="Password to regenerate recovery codes"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
             />
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg border border-indigo-500/40 bg-indigo-600/20 px-3.5 py-2 text-xs font-medium text-indigo-200 transition hover:bg-indigo-600/30 disabled:opacity-50"
-            >
-              {busy ? 'Generating...' : 'Regenerate Codes'}
-            </button>
+            <Button type="submit" variant="secondary" size="sm" loading={busy}>
+              Regenerate codes
+            </Button>
           </form>
 
           <form
-            onSubmit={handleDisableMfa}
-            className="space-y-3 rounded-xl border border-rose-500/20 bg-rose-950/10 p-4"
+            onSubmit={handleRequestDisableMfa}
+            className="space-y-3 rounded-[10px] border border-sev-critical-border bg-sev-critical-bg/40 p-4"
             noValidate
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-rose-200">
-              <ShieldOff className="h-4 w-4 text-rose-400" />
+            <div className="flex items-center gap-2 text-[14px] font-semibold text-sev-critical">
+              <ShieldOff className="h-4 w-4" aria-hidden="true" />
               <span>Disable MFA</span>
             </div>
-            <p className="text-xs text-slate-400">
-              Requires password and a valid TOTP code. Other active sessions will be revoked.
+            <p className="text-[12px] text-muted">
+              Requires password and a current 6-digit code. Other active sessions will be revoked.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
-              <input
+              <Input
                 type="password"
                 value={disablePassword}
                 onChange={(e) => setDisablePassword(e.target.value)}
                 placeholder="Current password"
                 aria-label="Current password to disable MFA"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-rose-500 focus:outline-none"
               />
-              <input
+              <Input
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 maxLength={6}
+                mono
                 value={disableCode}
-                onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="6-digit TOTP"
                 aria-label="Current TOTP code to disable MFA"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white placeholder:text-slate-500 focus:border-rose-500 focus:outline-none"
               />
             </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg border border-rose-500/40 bg-rose-600/20 px-3.5 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-600/30 disabled:opacity-50"
-            >
-              {busy ? 'Disabling...' : 'Disable MFA'}
-            </button>
+            <Button type="submit" variant="danger" size="sm" loading={busy}>
+              Disable MFA
+            </Button>
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmDisableOpen}
+        onClose={() => setConfirmDisableOpen(false)}
+        onConfirm={handleConfirmDisableMfa}
+        title="Disable multi-factor authentication"
+        description="Removing MFA lowers protection for this account and revokes all other active sessions."
+        targetLabel={user.username}
+        confirmLabel="Disable MFA"
+        loading={busy}
+      />
     </section>
   )
 }

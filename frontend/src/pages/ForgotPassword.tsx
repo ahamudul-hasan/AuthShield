@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertBanner } from '../components/auth/AlertBanner'
+import { Button, Input } from '../components/ui'
 import { authApi, extractApiError } from '../services/api'
 
 export function ForgotPassword() {
@@ -34,10 +35,11 @@ export function ForgotPassword() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-white">Reset your password</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Enter your email address to generate a single-use password reset token. In development,
-          check the Flask backend console output for the token.
+        <h1 className="text-[20px] leading-7 font-semibold tracking-tight text-fg">
+          Reset your password
+        </h1>
+        <p className="mt-1 text-[13px] text-muted">
+          If an account matches this email address, a single-use reset token will be generated.
         </p>
       </div>
 
@@ -49,45 +51,36 @@ export function ForgotPassword() {
           action={
             <Link
               to="/reset-password"
-              className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
+              className="inline-flex h-8 items-center rounded-[6px] bg-accent px-3 text-[12px] font-medium text-accent-fg hover:bg-accent-hover"
             >
-              Enter Reset Token
+              Enter reset token
             </Link>
           }
         />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
-          <label htmlFor="forgot-email" className="block text-xs font-medium text-slate-300">
-            Account Email
-          </label>
-          <input
-            id="forgot-email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="alice@example.com"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+        <Input
+          id="forgot-email"
+          label="Account email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+        />
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {submitting ? 'Sending request...' : 'Request Reset Link'}
-        </button>
+        <Button type="submit" variant="primary" loading={submitting} className="w-full">
+          Request reset link
+        </Button>
       </form>
 
-      <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
-        <Link to="/reset-password" className="text-indigo-400 hover:text-indigo-300">
+      <div className="flex items-center justify-between border-t border-line pt-4 text-[12px] text-muted">
+        <Link to="/reset-password" className="text-accent hover:underline">
           Already have a token?
         </Link>
-        <Link to="/login" className="hover:text-slate-200">
-          Back to Sign In
+        <Link to="/login" className="hover:text-fg">
+          Back to sign in
         </Link>
       </div>
     </div>

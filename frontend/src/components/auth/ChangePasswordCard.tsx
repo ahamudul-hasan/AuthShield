@@ -1,6 +1,7 @@
-import { Lock } from 'lucide-react'
+import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { authApi, extractApiError } from '../../services/api'
+import { Button, Input } from '../ui'
 import { AlertBanner } from './AlertBanner'
 import { PasswordStrengthMeter } from './PasswordStrengthMeter'
 
@@ -13,6 +14,7 @@ export function ChangePasswordCard({ username, onPasswordChanged }: ChangePasswo
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPasswords, setShowPasswords] = useState(false)
 
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -34,7 +36,7 @@ export function ChangePasswordCard({ username, onPasswordChanged }: ChangePasswo
       return
     }
     if (newPassword !== confirmPassword) {
-      setErrorMsg('New password and confirmation do not match.')
+      setErrorMsg('New passwords do not match.')
       return
     }
 
@@ -45,13 +47,13 @@ export function ChangePasswordCard({ username, onPasswordChanged }: ChangePasswo
         current_password: currentPassword,
         new_password: newPassword,
       })
-      setSuccessMsg(`${response.data.message} Other active sessions were revoked.`)
+      setSuccessMsg(response.data.message)
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
       await onPasswordChanged()
     } catch (err) {
-      const parsed = extractApiError(err, 'Failed to change password.')
+      const parsed = extractApiError(err, 'Failed to update password.')
       setErrorMsg(parsed.message)
       setErrorDetails(parsed.errors)
     } finally {
@@ -60,13 +62,13 @@ export function ChangePasswordCard({ username, onPasswordChanged }: ChangePasswo
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-6">
-      <div className="flex items-center gap-2.5 border-b border-slate-800 pb-4">
-        <Lock className="h-4 w-4 text-indigo-400" />
+    <section className="space-y-4 rounded-[10px] border border-line bg-surface p-5">
+      <div className="flex items-center gap-2.5 border-b border-line pb-3">
+        <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
         <div>
-          <h2 className="text-base font-semibold text-white">Change Password</h2>
-          <p className="text-xs text-slate-400">
-            Rehashes credentials with Argon2id and revokes all other active sessions.
+          <h2 className="text-[16px] font-semibold text-fg">Change password</h2>
+          <p className="text-[12px] text-muted">
+            Validated against password strength policy and re-hashed with Argon2id.
           </p>
         </div>
       </div>
@@ -75,57 +77,53 @@ export function ChangePasswordCard({ username, onPasswordChanged }: ChangePasswo
       {successMsg && <AlertBanner variant="success" message={successMsg} />}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
-          <label htmlFor="change-current-pwd" className="block text-xs font-medium text-slate-300">
-            Current Password
-          </label>
-          <input
-            id="change-current-pwd"
-            type="password"
+        <div className="grid gap-3 md:grid-cols-3">
+          <Input
+            id="chg-current-pwd"
+            label="Current password"
+            type={showPasswords ? 'text' : 'password'}
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            placeholder="Current password"
           />
-        </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="change-new-pwd" className="block text-xs font-medium text-slate-300">
-            New Password
-          </label>
-          <input
-            id="change-new-pwd"
-            type="password"
+          <Input
+            id="chg-new-pwd"
+            label="New password"
+            type={showPasswords ? 'text' : 'password'}
             autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            placeholder="Minimum 10 characters"
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPasswords((prev) => !prev)}
+                aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
+                className="rounded-[4px] p-1 text-muted hover:text-fg"
+              >
+                {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
+          />
+
+          <Input
+            id="chg-confirm-pwd"
+            label="Confirm new password"
+            type={showPasswords ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Repeat new password"
           />
         </div>
 
         <PasswordStrengthMeter password={newPassword} username={username} />
 
-        <div className="space-y-1.5">
-          <label htmlFor="change-confirm-pwd" className="block text-xs font-medium text-slate-300">
-            Confirm New Password
-          </label>
-          <input
-            id="change-confirm-pwd"
-            type="password"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {busy ? 'Updating password...' : 'Update Password'}
-        </button>
+        <Button type="submit" variant="primary" size="sm" loading={busy}>
+          Update password
+        </Button>
       </form>
     </section>
   )

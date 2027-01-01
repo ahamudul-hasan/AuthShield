@@ -139,6 +139,6 @@ describe('Dashboard Overview States & RBAC (Step 7.2)', () => {
     expect(screen.getByText('27')).toBeInTheDocument()
     expect(screen.getByText('Temporarily Locked Users')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
-    expect(screen.getByText('150')).toBeInTheDocument()
+    expect(screen.getByText(/150 total events/i)).toBeInTheDocument()
   })
 })

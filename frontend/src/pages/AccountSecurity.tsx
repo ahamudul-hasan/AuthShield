@@ -1,11 +1,10 @@
-import { KeyRound, ShieldCheck, UserCheck } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AlertBanner } from '../components/auth/AlertBanner'
 import { ChangePasswordCard } from '../components/auth/ChangePasswordCard'
 import { MfaManagementCard } from '../components/auth/MfaManagementCard'
-import { StatCard } from '../components/cards/StatCard'
 import { PageShell } from '../components/layout/PageShell'
+import { AccessDeniedState, LoadingState, Stat } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { authApi } from '../services/api'
 
@@ -60,12 +59,9 @@ export function AccountSecurity() {
     return (
       <PageShell
         title="Account Security"
-        description="Manage TOTP MFA, recovery codes, and password rotation."
-        badge="Step 6.3"
+        description="Manage TOTP MFA, recovery codes, and password changes."
       >
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-6 text-sm text-slate-400">
-          Checking session status...
-        </div>
+        <LoadingState label="Checking session status…" />
       </PageShell>
     )
   }
@@ -75,29 +71,27 @@ export function AccountSecurity() {
       <PageShell
         title="Account Security"
         description="Sign in to manage TOTP MFA, recovery codes, and password changes."
-        badge="Step 6.3"
       >
-        <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-6">
-          <h2 className="text-base font-semibold text-white">Sign in required</h2>
-          <p className="text-sm text-slate-400">
-            Authentication is required to view or modify your personal MFA settings and recovery
-            codes.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/login"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/register"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
-            >
-              Create Account
-            </Link>
-          </div>
-        </div>
+        <AccessDeniedState
+          title="Sign in required"
+          message="Authentication is required to view or modify your personal MFA settings and recovery codes."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/login"
+                className="inline-flex h-8 items-center rounded-[6px] bg-accent px-3 text-[13px] font-medium text-accent-fg hover:bg-accent-hover"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                className="inline-flex h-8 items-center rounded-[6px] border border-line bg-surface px-3 text-[13px] font-medium text-fg hover:bg-surface-subtle"
+              >
+                Create account
+              </Link>
+            </div>
+          }
+        />
       </PageShell>
     )
   }
@@ -107,36 +101,30 @@ export function AccountSecurity() {
   return (
     <PageShell
       title="Account Security"
-      description={`Signed in as ${user.username} (${user.email}). Configure TOTP MFA, recovery codes, and credentials.`}
-      badge="Step 6.3"
+      description={`Signed in as ${user.username} (${user.email}).`}
     >
       {locationState?.recoveryNotice && (
         <AlertBanner
           variant="warning"
-          title="Re-enroll Multi-Factor Authentication"
+          title="Re-enroll multi-factor authentication"
           message={locationState.recoveryNotice}
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Account"
-          value={user.username}
-          hint={`Role: ${user.role}`}
-          icon={<UserCheck className="h-4 w-4" />}
-        />
-        <StatCard
-          label="MFA Status"
+      <div className="grid grid-cols-1 gap-4 rounded-[10px] border border-line bg-surface px-5 py-4 sm:grid-cols-3 sm:divide-x sm:divide-line">
+        <Stat label="Account" value={user.username} hint={`Role: ${user.role}`} />
+        <Stat
+          label="MFA status"
           value={user.mfa_enabled ? 'Enabled' : 'Disabled'}
           hint={user.mfa_enabled ? 'TOTP active' : 'Setup recommended'}
-          tone={user.mfa_enabled ? 'success' : 'warning'}
-          icon={<ShieldCheck className="h-4 w-4" />}
+          tone={user.mfa_enabled ? 'success' : 'medium'}
+          className="sm:pl-5"
         />
-        <StatCard
-          label="Backup Codes"
+        <Stat
+          label="Backup codes"
           value={displayedCodesCount}
           hint="Unused one-time codes"
-          icon={<KeyRound className="h-4 w-4" />}
+          className="sm:pl-5"
         />
       </div>
 

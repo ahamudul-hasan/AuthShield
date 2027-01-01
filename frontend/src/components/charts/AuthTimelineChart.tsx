@@ -1,8 +1,8 @@
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,8 +21,8 @@ export function AuthTimelineChart({ data }: AuthTimelineChartProps) {
 
   if (data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-500">
-        No authentication timeline buckets returned.
+      <div className="flex h-64 items-center justify-center rounded-[6px] border border-dashed border-line text-[12px] text-muted">
+        No authentication timeline data returned.
       </div>
     )
   }
@@ -31,61 +31,53 @@ export function AuthTimelineChart({ data }: AuthTimelineChartProps) {
     <div className="space-y-2">
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-            <defs>
-              <linearGradient id="authSuccessFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
-              </linearGradient>
-              <linearGradient id="authFailureFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+          <LineChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis
               dataKey="label"
-              stroke="#64748b"
-              tick={{ fill: '#94a3b8', fontSize: 11 }}
-              minTickGap={16}
+              stroke="var(--muted)"
+              tick={{ fill: 'var(--muted)', fontSize: 11 }}
+              minTickGap={18}
             />
             <YAxis
-              stroke="#64748b"
-              tick={{ fill: '#94a3b8', fontSize: 11 }}
+              stroke="var(--muted)"
+              tick={{ fill: 'var(--muted)', fontSize: 11 }}
               allowDecimals={false}
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#020617',
-                border: '1px solid #334155',
-                borderRadius: '0.5rem',
-                color: '#e2e8f0',
+                backgroundColor: 'var(--surface)',
+                border: '1px solid var(--border)',
+                borderRadius: '8px',
+                color: 'var(--text)',
                 fontSize: '12px',
               }}
             />
-            <Legend wrapperStyle={{ fontSize: '12px', color: '#cbd5e1' }} />
-            <Area
+            <Legend wrapperStyle={{ fontSize: '12px', color: 'var(--muted)' }} />
+            <Line
               type="monotone"
               dataKey="successful_logins"
-              name="Successful Logins"
-              stroke="#10b981"
+              name="Successful logins"
+              stroke="var(--success)"
               strokeWidth={2}
-              fill="url(#authSuccessFill)"
+              dot={false}
+              activeDot={{ r: 4 }}
             />
-            <Area
+            <Line
               type="monotone"
               dataKey="failed_logins"
-              name="Failed Logins"
-              stroke="#f43f5e"
+              name="Failed logins"
+              stroke="var(--sev-critical)"
               strokeWidth={2}
-              fill="url(#authFailureFill)"
+              dot={false}
+              activeDot={{ r: 4 }}
             />
-          </AreaChart>
+          </LineChart>
         </ResponsiveContainer>
       </div>
       {!hasActivity && (
-        <p className="text-center text-xs text-slate-500">
-          Zero login events recorded in this time window.
+        <p className="text-center text-[12px] text-muted">
+          No login events recorded in this time window.
         </p>
       )}
     </div>

@@ -1,7 +1,9 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertBanner } from '../components/auth/AlertBanner'
 import { PasswordStrengthMeter } from '../components/auth/PasswordStrengthMeter'
+import { Button, Input } from '../components/ui'
 import { authApi, extractApiError } from '../services/api'
 
 export function ResetPassword() {
@@ -9,6 +11,7 @@ export function ResetPassword() {
   const [token, setToken] = useState(searchParams.get('token') ?? '')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -58,9 +61,11 @@ export function ResetPassword() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-white">Choose a new password</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Completing a password reset revokes all active sessions while preserving MFA settings.
+        <h1 className="text-[20px] leading-7 font-semibold tracking-tight text-fg">
+          Choose a new password
+        </h1>
+        <p className="mt-1 text-[13px] text-muted">
+          Completing a password reset revokes active sessions while keeping MFA enabled.
         </p>
       </div>
 
@@ -68,81 +73,67 @@ export function ResetPassword() {
       {successMsg && (
         <AlertBanner
           variant="success"
-          title="Password Updated"
+          title="Password updated"
           message={successMsg}
           action={
             <Link
               to="/login"
-              className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
+              className="inline-flex h-8 items-center rounded-[6px] bg-accent px-3 text-[12px] font-medium text-accent-fg hover:bg-accent-hover"
             >
-              Sign In with New Password
+              Sign in with new password
             </Link>
           }
         />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
-          <label htmlFor="reset-token" className="block text-xs font-medium text-slate-300">
-            Reset Token
-          </label>
-          <input
-            id="reset-token"
-            type="text"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="Paste reset token"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+        <Input
+          id="reset-token"
+          label="Reset token"
+          type="text"
+          mono
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          placeholder="Paste reset token"
+        />
 
-        <div className="space-y-1.5">
-          <label htmlFor="reset-new-password" className="block text-xs font-medium text-slate-300">
-            New Password
-          </label>
-          <input
+        <div className="space-y-2">
+          <Input
             id="reset-new-password"
-            type="password"
+            label="New password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            placeholder="Minimum 10 characters"
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="rounded-[4px] p-1 text-muted hover:text-fg"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
           />
+          <PasswordStrengthMeter password={newPassword} />
         </div>
 
-        <PasswordStrengthMeter password={newPassword} />
+        <Input
+          id="reset-confirm-password"
+          label="Confirm new password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Repeat your new password"
+        />
 
-        <div className="space-y-1.5">
-          <label htmlFor="reset-confirm-password" className="block text-xs font-medium text-slate-300">
-            Confirm New Password
-          </label>
-          <input
-            id="reset-confirm-password"
-            type="password"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {submitting ? 'Resetting password...' : 'Reset Password'}
-        </button>
+        <Button type="submit" variant="primary" loading={submitting} className="w-full">
+          Update password
+        </Button>
       </form>
-
-      <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
-        <Link to="/forgot-password" className="text-indigo-400 hover:text-indigo-300">
-          Request another token
-        </Link>
-        <Link to="/login" className="hover:text-slate-200">
-          Back to Sign In
-        </Link>
-      </div>
     </div>
   )
 }

@@ -1,7 +1,9 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertBanner } from '../components/auth/AlertBanner'
 import { PasswordStrengthMeter } from '../components/auth/PasswordStrengthMeter'
+import { Button, Input } from '../components/ui'
 import { authApi, extractApiError } from '../services/api'
 
 export function Register() {
@@ -9,6 +11,7 @@ export function Register() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -65,9 +68,11 @@ export function Register() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-white">Create an AuthShield account</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Passwords are validated against NIST SP 800-63B rules and hashed with Argon2id.
+        <h1 className="text-[20px] leading-7 font-semibold tracking-tight text-fg">
+          Create an account
+        </h1>
+        <p className="mt-1 text-[13px] text-muted">
+          Passwords are checked against NIST SP 800-63B rules and hashed with Argon2id.
         </p>
       </div>
 
@@ -75,98 +80,77 @@ export function Register() {
       {successMsg && (
         <AlertBanner
           variant="success"
-          title="Registration Complete"
+          title="Registration complete"
           message={successMsg}
           action={
             <Link
               to="/login"
-              className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
+              className="inline-flex h-8 items-center rounded-[6px] bg-accent px-3 text-[12px] font-medium text-accent-fg hover:bg-accent-hover"
             >
-              Proceed to Sign In
+              Sign in
             </Link>
           }
         />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
-          <label htmlFor="register-username" className="block text-xs font-medium text-slate-300">
-            Username
-          </label>
-          <input
-            id="register-username"
-            type="text"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="alice_sec"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+        <Input
+          id="register-username"
+          label="Username"
+          type="text"
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="alice_sec"
+        />
 
-        <div className="space-y-1.5">
-          <label htmlFor="register-email" className="block text-xs font-medium text-slate-300">
-            Email Address
-          </label>
-          <input
-            id="register-email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="alice@example.com"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+        <Input
+          id="register-email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="alice@example.com"
+        />
 
-        <div className="space-y-1.5">
-          <label htmlFor="register-password" className="block text-xs font-medium text-slate-300">
-            Password (minimum 10 characters or passphrase)
-          </label>
-          <input
+        <div className="space-y-2">
+          <Input
             id="register-password"
-            type="password"
+            label="Password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="purple tiger dances slowly"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+            placeholder="Minimum 10 characters"
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="rounded-[4px] p-1 text-muted hover:text-fg"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
           />
+          <PasswordStrengthMeter password={password} username={username} email={email} />
         </div>
 
-        <PasswordStrengthMeter password={password} username={username} email={email} />
+        <Input
+          id="register-confirm-password"
+          label="Confirm password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Repeat your password"
+        />
 
-        <div className="space-y-1.5">
-          <label htmlFor="register-confirm" className="block text-xs font-medium text-slate-300">
-            Confirm Password
-          </label>
-          <input
-            id="register-confirm"
-            type="password"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {submitting ? 'Creating account...' : 'Create Account'}
-        </button>
+        <Button type="submit" variant="primary" loading={submitting} className="w-full">
+          Create account
+        </Button>
       </form>
-
-      <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
-        <Link to="/login" className="text-indigo-400 hover:text-indigo-300">
-          Already registered? Sign in
-        </Link>
-        <Link to="/overview" className="hover:text-slate-200">
-          Overview
-        </Link>
-      </div>
     </div>
   )
 }

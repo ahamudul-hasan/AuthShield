@@ -1,10 +1,4 @@
-import {
-  Activity,
-  Bell,
-  Clock,
-  RefreshCw,
-  ShieldAlert,
-} from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -19,12 +13,17 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { AlertBanner } from '../components/auth/AlertBanner'
-import { StatCard } from '../components/cards/StatCard'
 import { AlertSeverityChart } from '../components/charts/AlertSeverityChart'
 import { AuthTimelineChart } from '../components/charts/AuthTimelineChart'
-import { SecurityChartCard } from '../components/charts/SecurityChartCard'
 import { PageShell } from '../components/layout/PageShell'
+import {
+  AccessDeniedState,
+  Button,
+  ChartPanel,
+  ErrorState,
+  LoadingState,
+  Stat,
+} from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { dashboardApi, extractApiError } from '../services/api'
 import type { DashboardAnalytics } from '../types'
@@ -37,10 +36,10 @@ const WINDOW_OPTIONS = [
 ]
 
 const TOOLTIP_STYLE = {
-  backgroundColor: '#020617',
-  border: '1px solid #334155',
-  borderRadius: '0.5rem',
-  color: '#e2e8f0',
+  backgroundColor: 'var(--surface)',
+  border: '1px solid var(--border)',
+  borderRadius: '8px',
+  color: 'var(--text)',
   fontSize: '12px',
 }
 
@@ -71,8 +70,7 @@ export function Analytics() {
       return
     }
     let cancelled = false
-
-    const loadInitial = async () => {
+    const load = async () => {
       try {
         const response = await dashboardApi.getAnalytics(hours)
         if (!cancelled) {
@@ -85,8 +83,7 @@ export function Analytics() {
         }
       }
     }
-
-    void loadInitial()
+    void load()
     return () => {
       cancelled = true
     }
@@ -95,13 +92,10 @@ export function Analytics() {
   if (authLoading) {
     return (
       <PageShell
-        title="Security Analytics"
+        title="Analytics"
         description="Historical authentication trends, alert distributions, targeted accounts, and response times."
-        badge="Step 6.9"
       >
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-6 text-sm text-slate-400">
-          Checking session status...
-        </div>
+        <LoadingState label="Checking session status…" />
       </PageShell>
     )
   }
@@ -109,24 +103,21 @@ export function Analytics() {
   if (!user) {
     return (
       <PageShell
-        title="Security Analytics"
+        title="Analytics"
         description="Historical authentication trends, alert distributions, targeted accounts, and response times."
-        badge="Step 6.9"
       >
-        <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-6">
-          <h2 className="text-base font-semibold text-white">Administrator sign-in required</h2>
-          <p className="text-sm text-slate-400">
-            Historical security analytics are served from{' '}
-            <code className="text-indigo-300">/api/dashboard/analytics</code>. Please sign in with
-            an administrator account.
-          </p>
-          <Link
-            to="/login"
-            className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-          >
-            Sign In
-          </Link>
-        </div>
+        <AccessDeniedState
+          title="Administrator sign-in required"
+          message="Historical security analytics are restricted to administrators."
+          action={
+            <Link
+              to="/login"
+              className="inline-flex h-8 items-center rounded-[6px] bg-accent px-3 text-[13px] font-medium text-accent-fg hover:bg-accent-hover"
+            >
+              Sign in
+            </Link>
+          }
+        />
       </PageShell>
     )
   }
@@ -134,18 +125,16 @@ export function Analytics() {
   if (!isAdmin) {
     return (
       <PageShell
-        title="Security Analytics"
+        title="Analytics"
         description="Historical authentication trends, alert distributions, targeted accounts, and response times."
-        badge="Step 6.9"
       >
-        <AlertBanner
-          variant="warning"
+        <AccessDeniedState
           title="Administrator Role Required"
           message={`Signed in as ${user.username} (${user.role}). Security analytics are restricted to administrators.`}
           action={
             <Link
               to="/account-security"
-              className="inline-block rounded-md border border-amber-500/40 bg-slate-900 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-slate-800"
+              className="inline-flex h-8 items-center rounded-[6px] border border-line bg-surface px-3 text-[13px] font-medium text-fg hover:bg-surface-subtle"
             >
               Go to Account Security
             </Link>
@@ -159,82 +148,81 @@ export function Analytics() {
 
   return (
     <PageShell
-      title="Security Analytics"
-      description="Evaluate historical authentication patterns, detection volumes, targeted accounts, and alert resolution speed."
-      badge="Step 6.9"
+      title="Analytics"
+      description="Historical authentication patterns, alert volumes, targeted accounts, and response speed."
       actions={
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-slate-800 bg-slate-950 p-0.5">
+        <>
+          <div
+            className="inline-flex rounded-[6px] border border-line bg-surface p-0.5"
+            role="group"
+            aria-label="Time window"
+          >
             {WINDOW_OPTIONS.map((option) => (
               <button
                 key={option.hours}
                 type="button"
                 onClick={() => setHours(option.hours)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                className={`rounded-[4px] px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 ease-out ${
                   hours === option.hours
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-accent text-accent-fg'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 {option.label}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            disabled={loading}
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={loading}
+            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
             onClick={() => void refreshAnalytics(hours)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-        </div>
+            Refresh
+          </Button>
+        </>
       }
     >
-      {errorMsg && <AlertBanner variant="error" message={errorMsg} />}
+      {errorMsg && <ErrorState message={errorMsg} onRetry={() => void refreshAnalytics(hours)} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Window Events"
-          value={summary ? summary.total_events : '—'}
-          hint={`Last ${hours} hours`}
-          icon={<Activity className="h-4 w-4" />}
-        />
-        <StatCard
-          label="Failure Rate"
+      <div className="grid grid-cols-2 gap-4 rounded-[10px] border border-line bg-surface px-5 py-4 lg:grid-cols-4 lg:divide-x lg:divide-line">
+        <Stat label="Window events" value={summary ? summary.total_events : '—'} hint={`Last ${hours}h`} />
+        <Stat
+          label="Failure rate"
           value={summary ? `${summary.failure_rate_pct}%` : '—'}
           hint={
             summary
-              ? `${summary.failed_logins} failed / ${summary.successful_logins} succeeded`
-              : 'Auth ratio'
+              ? `${summary.failed_logins} failed / ${summary.successful_logins} ok`
+              : undefined
           }
-          tone={summary && summary.failure_rate_pct > 30 ? 'danger' : 'default'}
-          icon={<ShieldAlert className="h-4 w-4" />}
+          tone={summary && summary.failure_rate_pct > 30 ? 'critical' : 'default'}
+          className="lg:pl-5"
         />
-        <StatCard
-          label="Window Alerts"
+        <Stat
+          label="Window alerts"
           value={summary ? summary.total_alerts : '—'}
-          hint={summary ? `${summary.resolved_alerts} resolved / dismissed` : 'Alert volume'}
-          tone={summary && summary.total_alerts > 0 ? 'warning' : 'success'}
-          icon={<Bell className="h-4 w-4" />}
+          hint={summary ? `${summary.resolved_alerts} resolved / dismissed` : undefined}
+          tone={summary && summary.total_alerts > 0 ? 'medium' : 'success'}
+          className="lg:pl-5"
         />
-        <StatCard
-          label="Avg Alert Response"
+        <Stat
+          label="Avg alert response"
           value={
             summary && summary.avg_alert_response_minutes !== null
               ? `${summary.avg_alert_response_minutes}m`
               : '—'
           }
           hint="Mean time to resolution"
-          icon={<Clock className="h-4 w-4" />}
+          className="lg:pl-5"
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <SecurityChartCard
-          title="Failed Logins Over Time"
-          subtitle={`LOGIN_FAILURE trend over the past ${hours} hours (UTC)`}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <ChartPanel
+          title="Failed logins over time"
+          subtitle={`Trend over the past ${hours} hours (UTC)`}
+          loading={!data && loading}
         >
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -242,50 +230,53 @@ export function Analytics() {
                 data={data?.auth_timeline ?? []}
                 margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="label"
-                  stroke="#64748b"
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
+                  stroke="var(--muted)"
+                  tick={{ fill: 'var(--muted)', fontSize: 11 }}
                   minTickGap={16}
                 />
                 <YAxis
-                  stroke="#64748b"
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
+                  stroke="var(--muted)"
+                  tick={{ fill: 'var(--muted)', fontSize: 11 }}
                   allowDecimals={false}
                 />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Legend wrapperStyle={{ fontSize: '12px', color: '#cbd5e1' }} />
+                <Legend wrapperStyle={{ fontSize: '12px', color: 'var(--muted)' }} />
                 <Line
                   type="monotone"
                   dataKey="failed_logins"
-                  name="Failed Logins"
-                  stroke="#f43f5e"
+                  name="Failed logins"
+                  stroke="var(--sev-critical)"
                   strokeWidth={2}
-                  dot={{ r: 2 }}
+                  dot={false}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
-        </SecurityChartCard>
+        </ChartPanel>
 
-        <SecurityChartCard
-          title="Successful vs. Failed Logins"
-          subtitle={`Comparative authentication volume (${hours}h UTC)`}
+        <ChartPanel
+          title="Successful vs. failed logins"
+          subtitle={`Comparative volume (${hours}h UTC)`}
+          loading={!data && loading}
         >
           <AuthTimelineChart data={data?.auth_timeline ?? []} />
-        </SecurityChartCard>
+        </ChartPanel>
 
-        <SecurityChartCard
-          title="Alert Severity Distribution"
-          subtitle="Total and active alerts grouped by severity"
+        <ChartPanel
+          title="Severity distribution"
+          subtitle="Total vs. open and investigating"
+          loading={!data && loading}
         >
           <AlertSeverityChart data={data?.alert_severity_breakdown ?? []} />
-        </SecurityChartCard>
+        </ChartPanel>
 
-        <SecurityChartCard
-          title="Most Common Alert Types"
-          subtitle="Breakdown by detection rule / alert classification"
+        <ChartPanel
+          title="Common alert types"
+          subtitle="Breakdown by detection rule"
+          loading={!data && loading}
         >
           {data && data.alert_type_breakdown.length > 0 ? (
             <div className="h-64 w-full">
@@ -294,34 +285,40 @@ export function Analytics() {
                   data={data.alert_type_breakdown}
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis
                     dataKey="alert_type"
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 10 }}
+                    stroke="var(--muted)"
+                    tick={{ fill: 'var(--muted)', fontSize: 10 }}
                   />
                   <YAxis
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    stroke="var(--muted)"
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
                     allowDecimals={false}
                   />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#cbd5e1' }} />
-                  <Bar dataKey="count" name="Total" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="open_count" name="Open" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: 'var(--muted)' }} />
+                  <Bar dataKey="count" name="Total" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="open_count"
+                    name="Open"
+                    fill="var(--sev-medium)"
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-500">
+            <div className="flex h-64 items-center justify-center rounded-[6px] border border-dashed border-line text-[12px] text-muted">
               No alert types recorded in this window.
             </div>
           )}
-        </SecurityChartCard>
+        </ChartPanel>
 
-        <SecurityChartCard
-          title="Top Targeted Accounts"
-          subtitle="Accounts ranked by failed attempts and correlated alerts"
+        <ChartPanel
+          title="Top targeted accounts"
+          subtitle="Ranked by failed attempts and correlated alerts"
+          loading={!data && loading}
         >
           {data && data.top_targeted_accounts.length > 0 ? (
             <div className="h-64 w-full">
@@ -330,39 +327,45 @@ export function Analytics() {
                   data={data.top_targeted_accounts}
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis
                     dataKey="account"
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    stroke="var(--muted)"
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
                   />
                   <YAxis
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    stroke="var(--muted)"
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
                     allowDecimals={false}
                   />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#cbd5e1' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: 'var(--muted)' }} />
                   <Bar
                     dataKey="failed_attempts"
-                    name="Failed Attempts"
-                    fill="#f43f5e"
+                    name="Failed attempts"
+                    fill="var(--sev-critical)"
                     radius={[4, 4, 0, 0]}
                   />
-                  <Bar dataKey="alert_count" name="Alerts" fill="#fb923c" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="alert_count"
+                    name="Alerts"
+                    fill="var(--sev-high)"
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-500">
+            <div className="flex h-64 items-center justify-center rounded-[6px] border border-dashed border-line text-[12px] text-muted">
               No targeted accounts recorded in this window.
             </div>
           )}
-        </SecurityChartCard>
+        </ChartPanel>
 
-        <SecurityChartCard
-          title="Alert Response Time"
-          subtitle="Average minutes from alert creation to resolution/dismissal"
+        <ChartPanel
+          title="Alert response time"
+          subtitle="Average minutes to resolution or dismissal"
+          loading={!data && loading}
         >
           {data && data.alert_response_breakdown.length > 0 ? (
             <div className="h-64 w-full">
@@ -371,33 +374,30 @@ export function Analytics() {
                   data={data.alert_response_breakdown}
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis
                     dataKey="alert_type"
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 10 }}
+                    stroke="var(--muted)"
+                    tick={{ fill: 'var(--muted)', fontSize: 10 }}
                   />
-                  <YAxis
-                    stroke="#64748b"
-                    tick={{ fill: '#94a3b8', fontSize: 11 }}
-                  />
+                  <YAxis stroke="var(--muted)" tick={{ fill: 'var(--muted)', fontSize: 11 }} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#cbd5e1' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: 'var(--muted)' }} />
                   <Bar
                     dataKey="avg_response_minutes"
-                    name="Avg Minutes"
-                    fill="#10b981"
+                    name="Avg minutes"
+                    fill="var(--success)"
                     radius={[4, 4, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-500">
+            <div className="flex h-64 items-center justify-center rounded-[6px] border border-dashed border-line text-[12px] text-muted">
               No resolved or dismissed alerts in this window yet.
             </div>
           )}
-        </SecurityChartCard>
+        </ChartPanel>
       </div>
     </PageShell>
   )
