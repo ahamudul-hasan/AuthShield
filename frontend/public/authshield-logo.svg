@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#070c18" />
+    </linearGradient>
+    <linearGradient id="rim" x1="12" y1="9" x2="52" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818cf8" />
+      <stop offset="50%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <linearGradient id="innerShield" x1="18" y1="14" x2="46" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="55%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#090f1d" />
+    </linearGradient>
+    <linearGradient id="keyhole" x1="32" y1="22" x2="32" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="55%" stop-color="#67e8f9" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="44%" r="42%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="#6366f1" stroke-opacity="0.45" stroke-width="1.5" />
+  <circle cx="32" cy="30" r="24" fill="url(#glow)" />
+
+  <path
+    d="M32 9L50.5 16.2C51.1 16.45 51.5 17.05 51.5 17.7V30.8C51.5 41.8 44.1 50.1 32.7 54.7C32.25 54.9 31.75 54.9 31.3 54.7C19.9 50.1 12.5 41.8 12.5 30.8V17.7C12.5 17.05 12.9 16.45 13.5 16.2L32 9Z"
+    fill="url(#rim)"
+  />
+
+  <path
+    d="M32 13L47.2 19C47.4 19.1 47.5 19.3 47.5 19.5V30.6C47.5 39.4 41.7 46.2 32.3 50.3C32.1 50.4 31.9 50.4 31.7 50.3C22.3 46.2 16.5 39.4 16.5 30.6V19.5C16.5 19.3 16.6 19.1 16.8 19L32 13Z"
+    fill="url(#innerShield)"
+  />
+
+  <path
+    d="M32 13L16.8 19C16.6 19.1 16.5 19.3 16.5 19.5V30.6C16.5 39.4 22.3 46.2 31.7 50.3C31.9 50.4 32 50.3 32 50.2V13Z"
+    fill="#ffffff"
+    fill-opacity="0.06"
+  />
+
+  <path
+    d="M22.5 29.5C22.5 24.25 26.75 20 32 20C35.8 20 39.05 22.25 40.55 25.45"
+    stroke="#67e8f9"
+    stroke-opacity="0.5"
+    stroke-width="1.6"
+    stroke-linecap="round"
+  />
+  <circle cx="41.4" cy="27.8" r="1.35" fill="#34d399" />
+
+  <path
+    d="M32 23.2C29.0 23.2 26.6 25.6 26.6 28.6C26.6 30.65 27.7 32.42 29.35 33.34L28.05 40.1C27.9 40.85 28.48 41.55 29.25 41.55H34.75C35.52 41.55 36.1 40.85 35.95 40.1L34.65 33.34C36.3 32.42 37.4 30.65 37.4 28.6C37.4 25.6 35.0 23.2 32 23.2Z"
+    fill="url(#keyhole)"
+  />
+</svg>

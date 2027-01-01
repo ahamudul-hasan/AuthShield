@@ -8,7 +8,6 @@ import {
   Lock,
   LogIn,
   Settings,
-  Shield,
   UserCheck,
   UserPlus,
   Users,
@@ -16,6 +15,7 @@ import {
 import { NavLink } from 'react-router-dom'
 import type { ComponentType } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { AuthShieldLogo } from '../brand/AuthShieldLogo'
 
 interface NavEntry {
   label: string
@@ -77,9 +77,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         }`}
       >
         <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-400 ring-1 ring-indigo-500/40">
-            <Shield className="h-5 w-5" />
-          </div>
+          <AuthShieldLogo className="h-9 w-9 rounded-lg shadow-md shadow-cyan-500/10" />
           <div>
             <p className="text-sm font-semibold tracking-wide text-white">AuthShield</p>
             <p className="text-xs text-slate-400">Security Platform</p>

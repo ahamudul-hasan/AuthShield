@@ -1,6 +1,7 @@
-import { LogOut, Menu, ShieldCheck } from 'lucide-react'
+import { LogOut, Menu } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { AuthShieldLogo } from '../brand/AuthShieldLogo'
 
 interface HeaderProps {
   onMenuClick: () => void
@@ -27,7 +28,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           <Menu className="h-5 w-5" />
         </button>
         <div className="flex items-center gap-2 text-sm text-slate-300">
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
+          <AuthShieldLogo className="h-6 w-6 rounded-md" />
           <span className="font-medium text-white">AuthShield Console</span>
         </div>
       </div>
