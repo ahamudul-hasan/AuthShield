@@ -18,7 +18,6 @@ const ROUTE_TITLES: Record<string, string> = {
   '/user-security': 'User Security',
   '/analytics': 'Analytics',
   '/audit-logs': 'Audit Logs',
-  '/settings': 'Settings',
   '/account-security': 'Account Security',
 }
 

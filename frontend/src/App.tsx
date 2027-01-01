@@ -15,7 +15,6 @@ import { Login } from './pages/Login'
 import { Overview } from './pages/Overview'
 import { Register } from './pages/Register'
 import { ResetPassword } from './pages/ResetPassword'
-import { Settings } from './pages/Settings'
 import { UserSecurity } from './pages/UserSecurity'
 
 function HomeRedirect() {
@@ -110,14 +109,6 @@ export function App() {
               element={
                 <AdminRoute>
                   <AuditLogs />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <AdminRoute>
-                  <Settings />
                 </AdminRoute>
               }
             />
