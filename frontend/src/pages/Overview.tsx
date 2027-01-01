@@ -4,13 +4,14 @@ import {
   Bell,
   CheckCircle2,
   KeyRound,
+  Lock,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Users,
   XCircle,
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertBanner } from '../components/auth/AlertBanner'
 import { StatCard } from '../components/cards/StatCard'
@@ -20,6 +21,7 @@ import { SecurityChartCard } from '../components/charts/SecurityChartCard'
 import { PageShell } from '../components/layout/PageShell'
 import { DataTable, type TableColumn } from '../components/tables/DataTable'
 import { useAuth } from '../hooks/useAuth'
+import { useSecuritySocket } from '../hooks/useSecuritySocket'
 import { dashboardApi, extractApiError } from '../services/api'
 import type {
   BlockedIpItem,
@@ -260,6 +262,64 @@ export function Overview() {
     }
   }, [])
 
+  const silentRefreshInFlight = useRef(false)
+  const debounceTimerRef = useRef<number | null>(null)
+  const hoursRef = useRef(hours)
+
+  useEffect(() => {
+    hoursRef.current = hours
+  }, [hours])
+
+  const silentRefresh = useCallback(async () => {
+    if (silentRefreshInFlight.current) {
+      return
+    }
+    silentRefreshInFlight.current = true
+    try {
+      const response = await dashboardApi.getOverview(hoursRef.current)
+      setData(response.data)
+      setErrorMsg(null)
+    } catch {
+      // Preserve current data during background live sync
+    } finally {
+      silentRefreshInFlight.current = false
+    }
+  }, [])
+
+  const scheduleLiveRefresh = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current)
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null
+      void silentRefresh()
+    }, 200)
+  }, [silentRefresh])
+
+  useSecuritySocket({
+    enabled: isAdmin,
+    onEvent: scheduleLiveRefresh,
+    onAlert: scheduleLiveRefresh,
+    onReconnectSync: () => {
+      void silentRefresh()
+    },
+  })
+
+  useEffect(() => {
+    if (!isAdmin) {
+      return
+    }
+    const intervalId = window.setInterval(() => {
+      void silentRefresh()
+    }, 5000)
+    return () => {
+      window.clearInterval(intervalId)
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current)
+      }
+    }
+  }, [isAdmin, silentRefresh])
+
   useEffect(() => {
     if (!isAdmin) {
       return
@@ -419,7 +479,7 @@ export function Overview() {
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="Registered Users"
           value={kpis ? kpis.registered_users : '—'}
@@ -466,6 +526,13 @@ export function Overview() {
           hint="Active temporary restrictions"
           tone={kpis && kpis.blocked_ips > 0 ? 'danger' : 'default'}
           icon={<Ban className="h-4 w-4" />}
+        />
+        <StatCard
+          label="Temporarily Locked Users"
+          value={kpis ? kpis.locked_users : '—'}
+          hint="Active account lockouts"
+          tone={kpis && kpis.locked_users > 0 ? 'warning' : 'default'}
+          icon={<Lock className="h-4 w-4" />}
         />
         <StatCard
           label="Total Security Events"

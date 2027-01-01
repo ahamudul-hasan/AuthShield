@@ -97,6 +97,7 @@ def test_overview_empty_events_returns_zero_metrics(app, client):
     assert body["kpis"]["active_sessions"] == 1
     assert body["kpis"]["open_alerts"] == 0
     assert body["kpis"]["blocked_ips"] == 0
+    assert body["kpis"]["locked_users"] == 0
     assert len(body["auth_timeline"]) == 24
     assert body["top_targeted_accounts"] == []
     assert body["top_suspicious_ips"] == []
@@ -110,7 +111,10 @@ def test_overview_aggregates_real_database_records(app, client):
     with app.app_context():
         admin = _create_user("sec_admin", "sec_admin@example.com", role="admin", mfa_enabled=True)
         victim = _create_user("victim_one", "victim_one@example.com", role="user", mfa_enabled=False)
-        _create_user("safe_user", "safe_user@example.com", role="user", mfa_enabled=True)
+        safe_user = _create_user("safe_user", "safe_user@example.com", role="user", mfa_enabled=True)
+        victim.lockout_until = now + timedelta(minutes=15)
+        safe_user.lockout_until = now - timedelta(minutes=5)  # Expired, should NOT count
+        db.session.commit()
 
         headers = _auth_headers(admin)
 
@@ -243,6 +247,7 @@ def test_overview_aggregates_real_database_records(app, client):
     assert kpis["active_sessions"] == 1
     assert kpis["open_alerts"] == 2
     assert kpis["blocked_ips"] == 1
+    assert kpis["locked_users"] == 1
     assert body["window_hours"] == 72
 
     # Daily buckets for hours=72
@@ -287,3 +292,4 @@ def test_overview_aggregates_real_database_records(app, client):
     assert summary["successful_logins"] == 1
     assert summary["failed_logins"] == 3
     assert summary["blocked_ips"] == 1
+    assert summary["locked_users"] == 1

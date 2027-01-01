@@ -47,6 +47,16 @@ def _count_active_sessions(now: datetime) -> int:
     )
 
 
+def _count_locked_users(now: datetime) -> int:
+    """Count user accounts with an active temporary lockout."""
+    rows = db.session.query(User.lockout_until).filter(User.lockout_until.isnot(None)).all()
+    return sum(
+        1
+        for (lockout_until,) in rows
+        if lockout_until is not None and _as_utc(lockout_until) > now
+    )
+
+
 def _build_auth_timeline(now: datetime, hours: int) -> List[Dict[str, Any]]:
     """
     Build time-bucketed successful vs. failed login counts in UTC.
@@ -116,6 +126,7 @@ def _collect_dashboard_data(hours: int = 24) -> Dict[str, Any]:
 
     total_users = User.query.count()
     mfa_enabled_users = User.query.filter_by(mfa_enabled=True).count()
+    locked_users = _count_locked_users(now)
     active_sessions = _count_active_sessions(now)
     total_events = count_total_events()
     successful_logins = SecurityEvent.query.filter_by(event_type=EVENT_LOGIN_SUCCESS).count()
@@ -362,6 +373,7 @@ def _collect_dashboard_data(hours: int = 24) -> Dict[str, Any]:
             "active_sessions": active_sessions,
             "open_alerts": open_alerts,
             "blocked_ips": len(blocked_ip_set),
+            "locked_users": locked_users,
             "total_events": total_events,
         },
         "auth_timeline": _build_auth_timeline(now, hours),
@@ -383,6 +395,7 @@ def dashboard_stats():
     _expire_stale_actions(now)
     total_users = User.query.count()
     mfa_enabled_users = User.query.filter_by(mfa_enabled=True).count()
+    locked_users = _count_locked_users(now)
     active_sessions = _count_active_sessions(now)
     total_events = count_total_events()
     active_alerts = count_active_alerts()
@@ -409,6 +422,7 @@ def dashboard_stats():
         "active_alerts": active_alerts,
         "active_sessions": active_sessions,
         "blocked_ips": int(blocked_ips),
+        "locked_users": locked_users,
     }), 200
 
 

@@ -177,6 +177,7 @@ export interface DashboardKpis {
   active_sessions: number
   open_alerts: number
   blocked_ips: number
+  locked_users: number
   total_events: number
 }
 

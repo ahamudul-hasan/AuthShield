@@ -7,6 +7,10 @@ import { Overview } from '../pages/Overview'
 import { dashboardApi } from '../services/api'
 import type { DashboardOverview, User } from '../types'
 
+vi.mock('../hooks/useSecuritySocket', () => ({
+  useSecuritySocket: vi.fn(() => 'connected'),
+}))
+
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   return {
@@ -53,6 +57,7 @@ const SAMPLE_OVERVIEW: DashboardOverview = {
     active_sessions: 12,
     open_alerts: 3,
     blocked_ips: 2,
+    locked_users: 4,
     total_events: 150,
   },
   auth_timeline: [
@@ -132,6 +137,8 @@ describe('Dashboard Overview States & RBAC (Step 7.2)', () => {
     expect(screen.getByText('18')).toBeInTheDocument()
     expect(screen.getByText('95')).toBeInTheDocument()
     expect(screen.getByText('27')).toBeInTheDocument()
+    expect(screen.getByText('Temporarily Locked Users')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.getByText('150')).toBeInTheDocument()
   })
 })
